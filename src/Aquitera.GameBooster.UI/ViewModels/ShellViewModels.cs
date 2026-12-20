@@ -116,6 +116,36 @@ public sealed class MainViewModel : ObservableObject
         ? "Running as administrator."
         : "Standard user. Optimizations that need administrator rights are locked.";
 
+    public bool IsElevated => _s.IsElevated;
+
+    public bool CanRestartAsAdmin => !_s.IsElevated;
+
+    /// <summary>Ask for administrator rights (UAC) every time Aquitera starts.</summary>
+    public bool StartAsAdmin
+    {
+        get => _s.StartAsAdmin;
+        set
+        {
+            _s.StartAsAdmin = value;
+            OnPropertyChanged();
+            _s.Log(value ? "Aquitera will ask for administrator rights when it starts." : "Aquitera will start as a standard user.");
+        }
+    }
+
+    public IRelayCommand RestartAsAdminCommand => _restartAsAdmin ??= new RelayCommand(RestartAsAdmin);
+    private IRelayCommand? _restartAsAdmin;
+
+    private void RestartAsAdmin()
+    {
+        if (Environment.ProcessPath is not { } exe) return;
+        var args = Security.ElevatedRelaunch.StripInternal(Environment.GetCommandLineArgs().Skip(1).ToList());
+        var outcome = Security.ElevatedRelaunch.Start(exe, args, out var message);
+        _s.Logger.Info($"Restart as administrator: {outcome} - {message}");
+        _s.Log(message);
+        // The elevated copy waits for this process to exit (and save any session in progress) before it opens the database.
+        if (outcome == Security.RelaunchOutcome.Started) System.Windows.Application.Current.Shutdown();
+    }
+
     private async Task ActivateSafelyAsync(PageViewModel page)
     {
         try { await page.ActivateAsync(); }

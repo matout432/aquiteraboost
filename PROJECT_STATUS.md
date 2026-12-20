@@ -1,7 +1,7 @@
 # PROJECT STATUS — Aquitera Game Booster Ultimate
 
-**Version:** 0.3.0 (game audio, update check) · **Date:** 2026-12-20
-**Build:** 0 warnings, 0 errors (.NET SDK 10.0.405) · **Tests:** 140 / 140 passing
+**Version:** 0.3.1 (start as administrator) · **Date:** 2026-12-20
+**Build:** 0 warnings, 0 errors (.NET SDK 10.0.405) · **Tests:** 150 / 150 passing
 
 This file follows the rule from the specification: nothing is marked done without a test.
 "Done" means implemented, compiled, tested on a real machine and wired into the app.
@@ -17,7 +17,7 @@ This file follows the rule from the specification: nothing is marked done withou
 | Storage | Samsung 990 PRO 2 TB, WD_BLACK SN850X 2 TB (NVMe) |
 | Context | Not elevated, member of "Performance Log Users"; desktop PC; PresentMon 2.6.1 installed (Intel-signed, SHA-256 809C3396…845A) |
 
-Not tested yet: Windows 10, NVIDIA, Intel GPU, laptops, elevated (administrator) runs.
+Not tested yet: Windows 10, NVIDIA, Intel GPU, laptops. Elevated start (UAC accepted) verified on the test machine; applying the HKLM optimizations while elevated has not been run yet.
 
 ## Modules
 
@@ -31,7 +31,7 @@ Not tested yet: Windows 10, NVIDIA, Intel GPU, laptops, elevated (administrator)
 | **Database** | SQLite, versioned transactional migrations (**v2** adds session columns, tested upgrading a v1 database with data); history, settings and **session** repositories; sessions left open by a crash are marked Interrupted at startup | 3 + 3 |
 | **Hardware** | CPU, GPU (exact VRAM), RAM modules with rated speed from part numbers, motherboard/BIOS, disks, OS | 4 + 11 |
 | **Monitoring** | CPU total / per thread, GPU utilisation, RAM, commit, **dedicated VRAM in use**. **Frame statistics**: average FPS (time-weighted), 1 % and 0.1 % lows (percentile method, plus slowest-1 % average), median / P95 / P99 / P99.9 frame time, stutters, frame-time variation; minimum frame counts enforced. **PresentMon** CSV parser (1.x and 2.x column names), thread-safe frame collector filtered by game PIDs, capture runner with named ETW session and clean stop | 5 stats + 6 PresentMon |
-| **Security** (new) | Authenticode verification with WinVerifyTrust (offline), signer CN and organization; tampered binaries rejected; ETW privilege check (admin or Performance Log Users) | 4 |
+| **Security** | **Start as administrator** (0.3.1, setting on by default): at startup a standard copy asks Windows for an elevated copy (`runas`, normal UAC prompt), which waits for it to exit; declined → keeps running as standard user, logged, "Restart as administrator" button; loop guard; different-account warning. Authenticode verification with WinVerifyTrust (offline), signer CN and organization; tampered binaries rejected; ETW privilege check (admin or Performance Log Users) | 4 + 10 elevation (decision, arguments, loop guard, other-account detection, waiting for the previous process). Real run: started as standard user → UAC accepted → elevated copy started 0.2 s later, standard copy exited (log `elevated=True`) |
 | **Games** | Steam and Epic scanners. **Game launch/exit detection**: read-only process query (`PROCESS_QUERY_LIMITED_INFORMATION`), paths resolved once per new PID, multi-process games, launcher handover | 5 + 2 |
 | **Engine** (new) | **Automatic gaming sessions**: game start → session opened with conditions (GPU, driver, display mode, power plan, OS build) and active optimizations → 1 s samples (batched writes) + PresentMon capture if allowed → game exit → statistics → stored. One game at a time; session saved on app exit | 1 full lifecycle test with a real process |
 | **Benchmark** (new) | **Session comparison**: per-metric delta with 3 % noise threshold, chronological order, warnings for different game, driver, display mode, power plan, Windows build, short captures, too few frames, very different lengths, and always "same scene?". **Measured effect per optimization** (Smart Performance Engine step 9), flagged when other settings changed too | 5 |
@@ -68,7 +68,7 @@ local assistant · PDF/CSV export · global search, notifications, beginner/expe
 - Only one game is recorded at a time; a second game started meanwhile is logged and ignored.
 - Temperatures, power and live clocks are not read (need a kernel-mode sensor driver). Deferred from 0.2: shipping a third-party kernel driver needs its own security review.
 - Display mode comes from `Win32_VideoController` (primary mode only on multi-monitor setups).
-- HKLM optimizations require running the app as administrator.
+- HKLM optimizations need administrator rights. Since 0.3.1 the app asks for them at startup (UAC). Declining the prompt, or turning off "Start as administrator", keeps them locked.
 - MSI tested for real on the test machine only (Windows 11 24H2), silently (`/qn`): the interactive dialogs and the finish-page "Launch" checkbox were not clicked through, and Windows 10 is untested. The MSI and exe are **not code-signed** (SmartScreen warning) and there is **no licence (EULA) page** yet.
 - Uninstall does not restore applied optimizations; backups are kept so a reinstall can restore them.
 - **Game audio: spatial "on" detection not yet seen on a real renderer.** The test machine has spatial sound off: Windows reports a spatial stream as available with 0 dynamic objects there, which Aquitera reads as off. A renderer (Windows Sonic, Dolby Atmos) is expected to offer dynamic objects; to be confirmed by turning Windows Sonic on once.
@@ -102,6 +102,7 @@ local assistant · PDF/CSV export · global search, notifications, beginner/expe
 | Session comparison | 5 | ✅ | Better / noise / warnings / missing frame data / optimization attribution |
 | Game audio | 25 | ✅ | Catalog rejects unsourced / http / unknown schema / undetectable entries; matcher uses the scanners' ids; every rule fires only on its evidence; real inspection of the test machine (M-Track speakers, 48 kHz stereo, spatial off) |
 | Updater | 27 | ✅ | Includes a live GitHub request; downloads tested with a fake HTTP handler and tiny generated MSI databases |
+| Elevation | 10 | ✅ | Plus a real UAC run on the test machine |
 | UI snapshot | 7 pages + banner | ✅ | `AquiteraGameBooster.exe --ui-snapshot <dir>`: 0 WPF binding errors |
 
 Missing test types: full session recorded during real gameplay, elevated run of the TCP change, Windows 10 / NVIDIA / Intel / laptop, idle performance budget, automated UI interaction.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1 — 2026-12-20
+
+### Changed
+- **Aquitera now starts as administrator.** When opened normally, it asks for administrator rights through the Windows UAC prompt and reopens elevated, so every optimization (TCP, HAGS, power plan…) is available.
+  - If you choose No, it runs as a standard user and offers **Restart as administrator** in the sidebar.
+  - Turn off **Start as administrator** in the sidebar to stop the prompt.
+  - UAC is never bypassed.
+  - A warning appears when the elevated copy runs under a different account (standard user + administrator's password), since settings would apply to that account.
+- 10 new tests (150 total).
+
 ## 0.3.0 — 2026-12-20
 
 Game audio for competitive games.

@@ -589,6 +589,9 @@
                 <Border DockPanel.Dock="Bottom" Margin="12" Padding="12" CornerRadius="8" Background="{StaticResource PanelBrush}">
                     <StackPanel>
                         <TextBlock Text="{Binding ElevationText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
+                        <Button Content="Restart as administrator" Command="{Binding RestartAsAdminCommand}" Margin="0,8,0,0" Padding="8,4" FontSize="12" HorizontalAlignment="Left"
+                                Visibility="{Binding CanRestartAsAdmin, Converter={StaticResource BoolToVis}}"/>
+                        <CheckBox Content="Start as administrator" IsChecked="{Binding StartAsAdmin}" Margin="0,8,0,0" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
                         <TextBlock Text="{Binding VersionText}" Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0"/>
                         <TextBlock Text="{Binding Updates.StatusText}" Style="{StaticResource Muted}" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"/>
                         <Button Content="Check for updates" Command="{Binding Updates.CheckNowCommand}" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" Padding="8,4" FontSize="12" HorizontalAlignment="Left"/>

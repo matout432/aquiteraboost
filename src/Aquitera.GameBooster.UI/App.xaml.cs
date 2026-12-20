@@ -1,4 +1,5 @@
 using System.Windows;
+using Aquitera.GameBooster.Security;
 using Aquitera.GameBooster.UI.ViewModels;
 
 namespace Aquitera.GameBooster.UI;
@@ -21,6 +22,9 @@ public partial class App : Application
             args.Handled = true;
         };
 
+        // An elevated copy started by "Start as administrator" waits until this process's predecessor has exited.
+        ElevatedRelaunch.WaitForParentExit(e.Args, TimeSpan.FromSeconds(15));
+
         try
         {
             _services = AppServices.Create();
@@ -31,6 +35,22 @@ public partial class App : Application
             Shutdown(1);
             return;
         }
+
+        // "Start as administrator" (on by default): ask Windows (UAC) for an elevated copy, then close this one.
+        // If the prompt is declined, carry on as a standard user.
+        string? elevationNotice = null;
+        if (ElevatedRelaunch.ShouldRelaunch(_services.IsElevated, _services.StartAsAdmin, e.Args) && Environment.ProcessPath is { } exe)
+        {
+            var outcome = ElevatedRelaunch.Start(exe, e.Args, out var message);
+            _services.Logger.Info($"Elevation at startup: {outcome} - {message}");
+            if (outcome == RelaunchOutcome.Started)
+            {
+                Shutdown(0);
+                return;
+            }
+            elevationNotice = message;
+        }
+        var otherAccount = _services.IsElevated && ElevatedRelaunch.IsDifferentAccount(e.Args, ElevatedRelaunch.CurrentUserSid());
 
         // Crash safety: undo any optimization that was interrupted mid-apply in a previous run.
         var recovered = _services.Executor.RecoverInterrupted();
@@ -53,6 +73,16 @@ public partial class App : Application
         if (snapshotFolder is not null) _ = UiSnapshot.RunAsync(window, viewModel, snapshotFolder);
         else _ = viewModel.Updates.StartupCheckAsync(); // the snapshot run stays offline and deterministic
 
+        if (elevationNotice is not null) _services.Log(elevationNotice);
+        if (otherAccount)
+        {
+            _services.Logger.Warn("Elevated copy runs under a different account than the one that started it.");
+            MessageBox.Show(window,
+                $"Aquitera is running as {Environment.UserName}, the administrator account entered in the Windows prompt, not as the account that started it.\n\n" +
+                "Optimizations, settings and gaming sessions will apply to that administrator account, not to yours. " +
+                "To optimize your own account, close Aquitera and either sign in with an administrator account or turn off \"Start as administrator\".",
+                "Different account", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
         foreach (var r in recovered) _services.Log($"Recovered interrupted change {r.OptimizationId}: {r.Message}");
         foreach (var f in corrupt) _services.Log($"WARNING: backup file failed its integrity check and was ignored: {Path.GetFileName(f)}");
 

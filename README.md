@@ -54,7 +54,7 @@ dotnet test
 dotnet run --project src\Aquitera.GameBooster.UI
 ```
 
-To use the administrator-only optimizations, start `AquiteraGameBooster.exe` with **Run as administrator**.
+Aquitera asks for administrator rights when it starts, through the normal Windows UAC prompt, so every optimization is available. If you decline, it runs as a standard user, locks the administrator-only optimizations, and offers a **Restart as administrator** button. Turn off **Start as administrator** in the sidebar to stop the prompt.
 
 **Build output location:** when the repository sits in a short path, output goes to `artifacts\`. In deep folders,
 where `obj\` paths would exceed Windows' 260-character limit, it goes to `%TEMP%\aquitera-build\` instead (see `Directory.Build.props`).

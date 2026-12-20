@@ -46,6 +46,7 @@ public sealed class AppServices
     public GamingSessionRecorder Recorder { get; private set; } = null!;
 
     public const string AutoRecordSetting = "sessions.autoRecord";
+    public const string StartAsAdminSetting = "startup.runAsAdmin";
     public const string PresentMonPathSetting = "presentmon.path";
 
     /// <summary>One HTTP client for update checks and downloads (GitHub only).</summary>
@@ -104,6 +105,12 @@ public sealed class AppServices
         return services;
     }
 
+    /// <summary>On by default: the app asks for administrator rights (UAC) when it starts, so every optimization is available.</summary>
+    public bool StartAsAdmin
+    {
+        get => Settings.Get(StartAsAdminSetting) != "false";
+        set => Settings.Set(StartAsAdminSetting, value ? "true" : "false");
+    }
     public bool AutoRecord
     {
         get => Settings.Get(AutoRecordSetting) != "false"; // on by default: costs one process list every 3 s
