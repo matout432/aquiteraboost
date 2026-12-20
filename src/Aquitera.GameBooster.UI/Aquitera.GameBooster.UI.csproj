@@ -33,5 +33,7 @@
     <ProjectReference Include="..\Aquitera.GameBooster.Security\Aquitera.GameBooster.Security.csproj" />
     <ProjectReference Include="..\Aquitera.GameBooster.Engine\Aquitera.GameBooster.Engine.csproj" />
     <ProjectReference Include="..\Aquitera.GameBooster.Benchmark\Aquitera.GameBooster.Benchmark.csproj" />
+    <ProjectReference Include="..\Aquitera.GameBooster.Audio\Aquitera.GameBooster.Audio.csproj" />
+    <ProjectReference Include="..\Aquitera.GameBooster.Updater\Aquitera.GameBooster.Updater.csproj" />
   </ItemGroup>
 </Project>

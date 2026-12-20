@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <Company>Aquitera</Company>
     <Product>Aquitera Game Booster Ultimate</Product>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
   </PropertyGroup>
 
   <!-- Deep checkout folders push obj\ paths past MAX_PATH (260). Build into a short folder instead. -->

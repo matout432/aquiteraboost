@@ -11,7 +11,12 @@ real performance measurement, complete restoration.
 - Temperatures, power, live clocks: evaluate a sensor source (LibreHardwareMonitor needs a kernel driver: security review first), clearly marked unavailable otherwise. Temperature then joins the comparison conditions.
 - CSV export of a session's frame times.
 
-## 0.3 — Games and automation
+## 0.3.0 — Game audio ✅
+- Done: Game Audio page, read-only audio inspection, competitive-audio rules, sourced audio profiles for 7 competitive games (first part of the game profile database).
+- Done: update check against GitHub releases, with a verified download and a user-confirmed install. Still to do: an end-to-end update from the UI once a release newer than 0.3.0 exists; Authenticode check of the MSI once it is code-signed (1.0).
+- To do: confirm the spatial-sound "on" detection with Windows Sonic / Dolby Atmos enabled; update the profiles when MW4 seasons rename options.
+
+## 0.3.x / 0.4 — Games and automation
 - Scanners: Battle.net, Riot, Ubisoft Connect, EA App, GOG, Xbox / Microsoft Store, manual add.
 - Temporary per-session changes restored on game exit (launch/exit detection is done; ETW process events when elevated).
 - Game profile database (versioned, signed JSON, updatable without an app update). Only documented settings, each with a source.

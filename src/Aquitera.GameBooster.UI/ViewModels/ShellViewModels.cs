@@ -28,6 +28,32 @@ public sealed record KeyValueRow(string Label, string Value);
 public sealed record FindingRow(string Title, string SeverityText, Brush SeverityBrush, IReadOnlyList<string> Facts, string Recommendation, string ConfidenceText, string HowToVerify);
 public sealed record InfoSection(string Title, IReadOnlyList<KeyValueRow> Rows);
 
+public static class FindingRows
+{
+    private static readonly Brush Warn = Frozen("#F5A524"), Accent = Frozen("#2F7BFF"), Muted = Frozen("#8A93A6");
+
+    public static FindingRow From(Diagnostics.Finding f) => new(
+        f.Title,
+        f.Severity.ToString(),
+        f.Severity switch
+        {
+            Diagnostics.FindingSeverity.Warning => Warn,
+            Diagnostics.FindingSeverity.Suggestion => Accent,
+            _ => Muted,
+        },
+        f.MeasuredFacts,
+        f.Recommendation,
+        $"Confidence: {f.Confidence}",
+        $"How to check: {f.HowToVerify}");
+
+    private static Brush Frozen(string hex)
+    {
+        var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+        b.Freeze();
+        return b;
+    }
+}
+
 public static class Fmt
 {
     public static string Bytes(long bytes)
@@ -48,21 +74,26 @@ public sealed class MainViewModel : ObservableObject
     public MainViewModel(AppServices services)
     {
         _s = services;
+        var optimizations = new OptimizationPageViewModel(services);
         Pages =
         [
             new DashboardViewModel(services),
             new HardwareViewModel(services),
-            new OptimizationPageViewModel(services),
+            optimizations,
+            new GameAudioViewModel(services, optimizations),
             new GamesViewModel(services),
             new SessionsViewModel(services),
             new HistoryViewModel(services),
         ];
         _current = Pages[0];
+        Updates = new UpdateViewModel(services);
         _s.Activity.CollectionChanged += (_, _) => OnPropertyChanged(nameof(LatestActivity));
         _ = ActivateSafelyAsync(_current);
     }
 
     public IReadOnlyList<PageViewModel> Pages { get; }
+
+    public UpdateViewModel Updates { get; }
 
     public PageViewModel Current
     {
@@ -157,27 +188,11 @@ public sealed class DashboardViewModel : PageViewModel
         var findings = await Task.Run(() => Diagnostics.FindingsEngine.Analyze(new Diagnostics.DiagnosticsInput(
             hw, games.Games, Diagnostics.FindingsEngine.ReadFixedDrives(), Environment.SystemDirectory[0])));
 
-        Findings = findings.Select(f => new FindingRow(
-            f.Title,
-            f.Severity.ToString(),
-            f.Severity == Diagnostics.FindingSeverity.Warning ? WarnBrush : AccentBrush,
-            f.MeasuredFacts,
-            f.Recommendation,
-            $"Confidence: {f.Confidence}",
-            $"How to check: {f.HowToVerify}")).ToList();
+        Findings = findings.Select(FindingRows.From).ToList();
         FindingsStatus = Findings.Count == 0
             ? "No issues found by the current rules (memory speed and channels, free space, game storage)."
             : $"{Findings.Count} finding(s). Facts below were measured on this PC; recommendations are advice.";
         foreach (var f in findings) _s.Logger.Info($"Finding {f.Id}: {string.Join(" | ", f.MeasuredFacts)}");
-    }
-
-    private static readonly Brush WarnBrush = FrozenBrush("#F5A524"), AccentBrush = FrozenBrush("#2F7BFF");
-
-    private static Brush FrozenBrush(string hex)
-    {
-        var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
-        b.Freeze();
-        return b;
     }
 
     public override void Deactivate() => _timer.Stop();

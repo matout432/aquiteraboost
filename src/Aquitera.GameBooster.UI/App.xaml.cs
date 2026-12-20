@@ -51,6 +51,7 @@ public partial class App : Application
         MainWindow = window;
         window.Show();
         if (snapshotFolder is not null) _ = UiSnapshot.RunAsync(window, viewModel, snapshotFolder);
+        else _ = viewModel.Updates.StartupCheckAsync(); // the snapshot run stays offline and deterministic
 
         foreach (var r in recovered) _services.Log($"Recovered interrupted change {r.OptimizationId}: {r.Message}");
         foreach (var f in corrupt) _services.Log($"WARNING: backup file failed its integrity check and was ignored: {Path.GetFileName(f)}");

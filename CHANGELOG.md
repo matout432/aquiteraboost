@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-20
+
+Game audio for competitive games.
+
+### Added
+- **Game Audio page.** Reads the audio setup through documented Windows APIs, read-only: default and voice-chat output, device type, shared format, spatial renderer, mono audio, ducking. Shows findings and lets you apply or restore voice-chat ducking from the page.
+- **Competitive-audio rules:** Bluetooth hands-free / narrowband output (≤ 16 kHz), two spatial processors at once (Windows Sonic / Dolby Atmos plus a game's own HRTF), headset reported as surround, mono audio on, voice chat lowering game sound, HRTF options used with speakers.
+- **Sourced game audio profiles** for Call of Duty (Warzone / Black Ops 7 / Modern Warfare 4), Fortnite, Apex Legends, VALORANT, Counter-Strike 2, Rainbow Six Siege X and Overwatch 2.
+  - Each setting is labelled "publisher" or "community" and has its reason and sources.
+  - The file is validated on load: an unsourced or non-https entry is refused.
+  - Games are matched by Steam/Epic id or by their running executable. Aquitera never edits game files.
+- New module `Aquitera.GameBooster.Audio`. 25 new tests (113 total).
+- **Update check.** At startup, Aquitera asks GitHub for the latest release of `matout432/aquiteraboost`. You can turn this off with "Check at startup" in the sidebar, or run it any time with "Check for updates". When a newer version exists, a banner offers "Download and install".
+  - The installer is kept only if its size, its SHA-256 (as published by GitHub) and its MSI identity (product name, upgrade code, version) all match. Otherwise it is deleted.
+  - After you confirm, the MSI opens with its usual dialogs and Aquitera closes. Settings, sessions and backups are kept.
+  - New module `Aquitera.GameBooster.Updater`. 27 new tests (140 total).
+
+### Fixed
+- Spatial sound was reported as on when Windows only offered its stereo fallback (stream available, 0 dynamic objects).
+
+## 0.2.0 release build additions (GitHub release v0.2.0)
 
 ### Added
 - Audio: keep game sound at full volume during voice chat (communications ducking → "Do nothing").

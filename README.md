@@ -2,7 +2,7 @@
 
 A Windows gaming performance suite that only does what it can measure and only changes what it can undo.
 
-> **Status: 0.2.0, real performance measurement.** See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what works,
+> **Status: 0.3.0, game audio.** See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what works,
 > what is tested, and what is not built yet. Benchmarks, overlay and most of the 22 planned pages are on the [ROADMAP](ROADMAP.md).
 
 ## What it does today
@@ -10,9 +10,18 @@ A Windows gaming performance suite that only does what it can measure and only c
 - **Dashboard:** live CPU (total and per thread), GPU and memory load from Windows performance counters, plus *findings*: problems detected on your PC, each with the measured facts, a recommendation, a confidence level and how to check it yourself.
 - **My Hardware:** CPU, GPU with exact VRAM and driver, memory modules (running speed vs rated speed), motherboard and BIOS, disks (NVMe/SATA, SSD/HDD), Windows version.
 - **Windows Optimization:** a small, audited set of reversible settings. Each one shows its current value, target value, risk, and an *estimated* impact that is never presented as measured. Apply individually or by mode (Safe / Balanced / Advanced).
+- **Game Audio:** sound setup for competitive games.
+  - It reads what Windows reports for your output: headset or speakers, sample rate, spatial sound, mono audio, voice-chat ducking.
+  - It flags real problems, such as a Bluetooth headset stuck in hands-free quality or two spatial processors at once.
+  - It shows sourced in-game settings for Call of Duty (Warzone / BO7 / MW4), Fortnite, Apex, VALORANT, CS2, Rainbow Six Siege X and Overwatch 2. Each is labelled as documented by the publisher or as community consensus.
+  - Aquitera does not edit game files.
 - **Game Library:** Steam and Epic Games installs, flagging games that sit on a hard disk.
 - **Sessions & FPS:** each time a library game runs, a session is recorded automatically: CPU, GPU, RAM and VRAM load every second, and with PresentMon installed, every frame (average FPS, 1 % / 0.1 % lows, frame-time percentiles, stutters). Two sessions can be compared, with warnings when conditions differ. The Optimization page shows the *measured* effect next to each estimate.
 - **Optimization History:** every apply, restore, rollback and recovery, with the backups available.
+- **Updates:** at startup Aquitera checks this repository's latest GitHub release. You can turn this off in the sidebar.
+  - When a newer version exists, a banner offers to download it.
+  - The installer is verified: size, GitHub's SHA-256, and the MSI's product identity and version.
+  - After you confirm, it opens with its normal dialogs; settings and backups are kept.
 
 ### Enabling FPS measurement
 

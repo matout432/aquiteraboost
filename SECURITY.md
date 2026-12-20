@@ -12,6 +12,17 @@
 8. **External tools are verified before launch.** PresentMon is started only if `WinVerifyTrust` validates its embedded Authenticode signature and the certificate organization is Intel Corporation. A modified, unsigned or differently signed file is refused and the reason is shown. Aquitera never downloads executables itself.
 9. **Named, owned ETW session.** The capture uses the session name `AquiteraGameBooster` and is stopped explicitly when a game exits or the app closes, so no tracing session is left running.
 
+## Updates
+
+- **What is sent:** one anonymous HTTPS GET to GitHub's API per check, with the User-Agent `AquiteraGameBooster/<version>`. No account, identifier, hardware or usage data is sent. It can be turned off ("Check at startup").
+- **What is accepted:**
+  - The asset named exactly for the release version, on `github.com` over HTTPS.
+  - Exactly the published size, with a SHA-256 equal to the digest GitHub computes for the asset.
+  - An MSI whose ProductName, UpgradeCode and ProductVersion are Aquitera's and that version.
+  - Anything else is deleted. When there is no published digest, Aquitera refuses to install and sends the user to the release page.
+- **Nothing installs silently.** The user clicks Download, confirms, and then sees the MSI's dialogs and the Windows UAC prompt.
+- **Limit:** without code signing, an attacker who controls the GitHub account could publish a matching release. Code-signing the MSI and checking its Authenticode publisher before launch is planned for 1.0. The PresentMon check already does this for Intel.
+
 ## Audited and rejected tweaks
 
 Popular "gaming tweaks" reviewed for the catalog and **not** included, with the reason. They are not applied by Aquitera.
@@ -27,6 +38,8 @@ Popular "gaming tweaks" reviewed for the catalog and **not** included, with the 
 | Custom mouse acceleration curves ("MarkC fix") | Replaces Windows curves with third-party values; turning acceleration off achieves the goal with a documented setting. |
 | Disable HPET / dynamic tick (`bcdedit`) | Boot configuration change, inconsistent results, can break timers; out of scope for a reversible user-mode tool. |
 | Disable audio enhancements, exclusive mode, sample rate | Per-device settings with device-specific effects; needs per-device support (planned, opt-in, see ROADMAP). |
+| Turn spatial sound / loudness equalization on or off by writing the endpoint's `FxProperties` / `Properties` registry keys | Undocumented storage that Windows can overwrite or reinterpret. Aquitera detects the state through ISpatialAudioClient and opens Windows' own setting instead. Guides also disagree on loudness equalization. |
+| Editing game config files (`GameUserSettings.ini`, CoD/Apex config files) to force audio options | Key names are undocumented and change with updates, and anti-cheat-protected games may treat modified files as tampering. In-game settings are shown as recommendations only. |
 
 ## Backups
 

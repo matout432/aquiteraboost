@@ -43,6 +43,14 @@ internal static class UiSnapshot
             SaveFullScroll(window, Path.Combine(folder, $"{index++:00}-{Slug(page.Title)}-full.png"));
             LogHeadings(window, Path.Combine(folder, "visual.log"), page.Title);
         }
+        // Update banner: a real GitHub check, run as if this build were 0.0.1 so the latest release shows as available.
+        // Snapshot (test) runs only; normal runs compare with the real version.
+        if (await vm.Updates.CheckAsIfVersionAsync(new Version(0, 0, 1)))
+        {
+            vm.Current = vm.Pages[0];
+            await Task.Delay(2000);
+            Save(window, Path.Combine(folder, $"{index:00}-update-banner.png"));
+        }
         PresentationTraceSources.DataBindingSource.Flush();
         Application.Current.Shutdown(0);
     }

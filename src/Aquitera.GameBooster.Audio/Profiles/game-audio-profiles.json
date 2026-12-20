@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "reviewed": "2026-12-20",
+  "policy": "Only options that a publisher documents or that several independent guides agree on. Each one is labelled 'publisher' or 'community'. Menu names can change with game updates: Aquitera never edits game files and shows these as settings to change in the game.",
+  "general": [
+    { "setting": "One spatial processor only", "value": "Game's own 3D/HRTF option OR Windows Sonic / Dolby Atmos / headset virtual surround, never two at once", "why": "Stacking two spatializers processes the sound twice and blurs direction. Every guide for games with their own HRTF option says to turn the others off.", "basis": "community", "headWornOnly": true },
+    { "setting": "Music volume", "value": "0 or very low", "why": "Music covers footsteps and other positional cues.", "basis": "community", "headWornOnly": false },
+    { "setting": "Mono audio", "value": "Off", "why": "Mono merges left and right, so direction is lost.", "basis": "community", "headWornOnly": false }
+  ],
+  "games": [
+    {
+      "id": "cod",
+      "name": "Call of Duty: Warzone / Black Ops 7 / Modern Warfare 4",
+      "libraryIds": [ "steam:1938090" ],
+      "executables": [ "cod.exe" ],
+      "ownSpatialOption": "Enhanced Headphone Mode",
+      "settings": [
+        { "setting": "Audio Mix", "value": "Headphones (with a headset) · Home Theater (speakers, the MW4 default)", "why": "The Headphones mix brings up gameplay cues such as footsteps. Guides disagree on the other mixes (Bass Boost, Sucker Punch…), whose names change between seasons.", "basis": "community", "headWornOnly": false },
+        { "setting": "Enhanced Headphone Mode", "value": "Off", "why": "Most Warzone guides recommend Off; one reports an occlusion effect that muffles nearby sounds. If you turn it on, turn Windows spatial sound off.", "basis": "community", "headWornOnly": true },
+        { "setting": "Effects Volume", "value": "100", "why": "Footsteps and gunfire are effects.", "basis": "community", "headWornOnly": false },
+        { "setting": "Gameplay Music Volume / Cinematic Music Volume", "value": "0", "why": "Consistent across every guide checked.", "basis": "community", "headWornOnly": false },
+        { "setting": "Mono Audio", "value": "Off", "why": "Keeps left/right positioning.", "basis": "community", "headWornOnly": false }
+      ],
+      "notes": [
+        "Warzone, Black Ops 7 and Modern Warfare 4 share the Call of Duty launcher (cod.exe); menus differ slightly per title and season.",
+        "Guides disagree on Windows Loudness Equalization (some MW4 guides recommend it, Apex and general guides say to disable enhancements). Aquitera does not change it."
+      ],
+      "sources": [
+        { "title": "Dexerto: best Warzone audio settings", "url": "https://www.dexerto.com/wikis/warzone/best-audio-settings-warzone/" },
+        { "title": "setup.gg: best audio settings for Warzone", "url": "https://www.setup.gg/game/warzone/best-audio-settings/" },
+        { "title": "Dot Esports: MW4 audio settings", "url": "https://dotesports.com/call-of-duty/guides/best-audio-settings-in-modern-warfare-4-to-hear-footsteps-clearly" },
+        { "title": "Dexerto: best Modern Warfare 4 audio settings", "url": "https://www.dexerto.com/wikis/modern-warfare-4/best-audio-settings/" }
+      ]
+    },
+    {
+      "id": "fortnite",
+      "name": "Fortnite",
+      "libraryIds": [ "epic games:Fortnite" ],
+      "executables": [ "FortniteClient-Win64-Shipping.exe" ],
+      "ownSpatialOption": "3D Headphones",
+      "settings": [
+        { "setting": "3D Headphones", "value": "On (stereo headphones)", "why": "Epic's HRTF option for headphones. Turn off Windows Sonic, Dolby Atmos and the headset's 7.1 virtual surround so the sound is processed once.", "basis": "publisher", "headWornOnly": true },
+        { "setting": "Visualize Sound Effects", "value": "Optional", "why": "Epic accessibility option that shows an on-screen indicator for footsteps, chests and gunfire. Some players find it cluttered in late circles.", "basis": "publisher", "headWornOnly": false },
+        { "setting": "Music Volume", "value": "0 or very low", "why": "Music covers footsteps.", "basis": "community", "headWornOnly": false }
+      ],
+      "notes": [
+        "Older sources say 3D Headphones could not be combined with Visualize Sound Effects; later reports say both now work together. Check in game."
+      ],
+      "sources": [
+        { "title": "Epic Games: Visualize Sound Effects", "url": "https://www.epicgames.com/help/fortnite-battle-royale-c-34254770/a25071786" },
+        { "title": "Epic Games: enabling 3D Headphones (PS5 article)", "url": "https://www.epicgames.com/help/c-202300000001636/c-202300000001719/how-do-i-enable-3d-headphones-in-fortnite-on-my-playstation-5-a202300000017341" },
+        { "title": "Nintendo Life: Fortnite adds 3D Headphones (2019)", "url": "https://www.nintendolife.com/news/2019/10/epic_improves_fortnites_audio_with_new_3d_headphones_option" }
+      ]
+    },
+    {
+      "id": "apex",
+      "name": "Apex Legends",
+      "libraryIds": [ "steam:1172470" ],
+      "executables": [ "r5apex.exe", "r5apex_dx12.exe" ],
+      "ownSpatialOption": null,
+      "settings": [
+        { "setting": "Music Volume / Lobby Music Volume", "value": "0", "why": "Music masks footsteps.", "basis": "community", "headWornOnly": false },
+        { "setting": "Sound Effects Volume", "value": "High (guides range from 75 to 100 %)", "why": "Footsteps are effects; a little headroom below 100 % can keep quiet steps distinct.", "basis": "community", "headWornOnly": false },
+        { "setting": "Windows spatial sound and headset virtual surround", "value": "Off, game output in stereo", "why": "Guides warn that Windows Sonic, Dolby Atmos or virtual 7.1 process Apex's positional audio a second time.", "basis": "community", "headWornOnly": true }
+      ],
+      "notes": [
+        "The exact names of Apex's mix options could not be confirmed from official sources, so only volumes are listed."
+      ],
+      "sources": [
+        { "title": "Tier1Settings: Apex Legends audio", "url": "https://tier1settings.com/apex-legends-best-audio-settings/" },
+        { "title": "wasdlife: Apex Legends audio settings", "url": "https://wasdlife.com/gaming/apex/best-apex-legends-audio-settings/" },
+        { "title": "Dovesonic: Apex Legends audio and EQ", "url": "https://dovesonic.com/guides/apex-legends-audio-settings-eq-guide" }
+      ]
+    },
+    {
+      "id": "valorant",
+      "name": "VALORANT",
+      "libraryIds": [],
+      "executables": [ "VALORANT-Win64-Shipping.exe" ],
+      "ownSpatialOption": "HRTF",
+      "settings": [
+        { "setting": "Speaker Configuration", "value": "Stereo", "why": "Riot made Stereo the default in patch 8.0; HRTF is only available in Stereo. With Auto-Detect and Windows spatial audio on, the game switches HRTF off.", "basis": "publisher", "headWornOnly": true },
+        { "setting": "HRTF", "value": "On (headphones)", "why": "Riot's directional audio for headphones (patch 2.06). Do not combine with Windows Sonic or headset virtual surround.", "basis": "publisher", "headWornOnly": true },
+        { "setting": "Music volume", "value": "0", "why": "Keeps footsteps and ability cues clear.", "basis": "community", "headWornOnly": false }
+      ],
+      "notes": [ "Riot games are not in the scanned launchers yet: VALORANT is detected while it runs." ],
+      "sources": [
+        { "title": "Sportskeeda: HRTF in VALORANT patch 2.06", "url": "https://sportskeeda.com/valorant/everything-know-hrtf-directional-audio-update-valorant-patch-2-06" },
+        { "title": "setup.gg: VALORANT audio settings (2026)", "url": "https://www.setup.gg/game/valorant/best-audio-settings/" }
+      ]
+    },
+    {
+      "id": "cs2",
+      "name": "Counter-Strike 2",
+      "libraryIds": [ "steam:730" ],
+      "executables": [ "cs2.exe" ],
+      "ownSpatialOption": null,
+      "settings": [
+        { "setting": "EQ Profile", "value": "Natural or Crisp (preference)", "why": "Guides split between the two; neither is objectively better.", "basis": "community", "headWornOnly": false },
+        { "setting": "L/R Isolation", "value": "Start at 50 %, adjust by ear", "why": "Recommended values range from 0 to 70 % and the behaviour has changed between updates.", "basis": "community", "headWornOnly": false },
+        { "setting": "Perspective Correction", "value": "On (most guides)", "why": "Aligns sound with where the camera points. A minority of guides prefer Off.", "basis": "community", "headWornOnly": false }
+      ],
+      "notes": [ "Most CS2 audio values are personal preference; these are starting points, not optimizations." ],
+      "sources": [
+        { "title": "Hotspawn: CS2 audio settings (2026)", "url": "https://www.hotspawn.com/counter-strike/news/best-cs2-audio-settings" },
+        { "title": "bo3.gg: sound settings in CS2", "url": "https://bo3.gg/articles/best-sound-and-audio-settings-in-cs2" },
+        { "title": "csdb.gg: audio guide", "url": "https://csdb.gg/guides/audio-guide/" }
+      ]
+    },
+    {
+      "id": "r6",
+      "name": "Rainbow Six Siege X",
+      "libraryIds": [ "steam:359550" ],
+      "executables": [ "RainbowSix.exe" ],
+      "ownSpatialOption": null,
+      "settings": [
+        { "setting": "Dynamic Range", "value": "Night Mode", "why": "The most used competitive setting: quieter gunfire, louder footsteps, at some cost in audio quality. Some guides prefer Hi-Fi on good stereo speakers.", "basis": "community", "headWornOnly": false }
+      ],
+      "notes": [ "After Siege X, some players fixed missing sounds with Dynamic Range Off. Check current patch notes." ],
+      "sources": [
+        { "title": "Sportskeeda: best Rainbow Six Siege audio settings", "url": "https://sportskeeda.com/gaming-tech/whats-best-audio-settings-rainbow-six-siege" },
+        { "title": "siege.gg: Siege X audio fix", "url": "https://siege.gg/news/siege-x-how-to-fix-audio" }
+      ]
+    },
+    {
+      "id": "overwatch2",
+      "name": "Overwatch 2",
+      "libraryIds": [ "steam:2357570" ],
+      "executables": [ "Overwatch.exe" ],
+      "ownSpatialOption": "Dolby Atmos for Headphones",
+      "settings": [
+        { "setting": "Dolby Atmos for Headphones", "value": "On (headphones), with Windows spatial sound Off", "why": "Overwatch's own Dolby Atmos renderer. Players report lost sounds when Windows spatial sound is also on.", "basis": "community", "headWornOnly": true }
+      ],
+      "notes": [ "Overwatch 2 from Battle.net is detected while it runs." ],
+      "sources": [
+        { "title": "Blizzard forums: spatial sound workaround", "url": "https://us.forums.blizzard.com/en/overwatch/t/spatial-sound-is-broken-heres-a-workaround/268288" },
+        { "title": "Dolby: Overwatch", "url": "https://dolby.com/experience/overwatch" }
+      ]
+    }
+  ]
+}

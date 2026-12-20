@@ -26,5 +26,7 @@
     <ProjectReference Include="..\..\src\Aquitera.GameBooster.Security\Aquitera.GameBooster.Security.csproj" />
     <ProjectReference Include="..\..\src\Aquitera.GameBooster.Engine\Aquitera.GameBooster.Engine.csproj" />
     <ProjectReference Include="..\..\src\Aquitera.GameBooster.Benchmark\Aquitera.GameBooster.Benchmark.csproj" />
+    <ProjectReference Include="..\..\src\Aquitera.GameBooster.Audio\Aquitera.GameBooster.Audio.csproj" />
+    <ProjectReference Include="..\..\src\Aquitera.GameBooster.Updater\Aquitera.GameBooster.Updater.csproj" />
   </ItemGroup>
 </Project>

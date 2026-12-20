@@ -26,6 +26,13 @@ public sealed class AppServices
     public required TransactionalExecutor Executor { get; init; }
     public required IReadOnlyList<OptimizationDefinition> Catalog { get; init; }
     public required SystemMonitor Monitor { get; init; }
+
+    /// <summary>Read-only audio inspection (documented Windows APIs).</summary>
+    public Audio.IAudioInspector AudioInspector { get; init; } = new Audio.WindowsAudioInspector();
+
+    private readonly Lazy<Audio.GameAudioCatalog> _audioCatalog = new(Audio.GameAudioCatalog.LoadEmbedded);
+    /// <summary>Sourced per-game audio recommendations shipped with the app (validated on load).</summary>
+    public Audio.GameAudioCatalog AudioCatalog => _audioCatalog.Value;
     public required GameLibraryService Games { get; init; }
     public required bool IsElevated { get; init; }
     public required SessionRepository Sessions { get; init; }
@@ -41,6 +48,10 @@ public sealed class AppServices
     public const string AutoRecordSetting = "sessions.autoRecord";
     public const string PresentMonPathSetting = "presentmon.path";
 
+    /// <summary>One HTTP client for update checks and downloads (GitHub only).</summary>
+    public System.Net.Http.HttpClient UpdateHttp => _updateHttp ??= Updater.GitHubUpdateChecker.CreateHttpClient(
+        Version.TryParse(AppVersion, out var v) ? v : new Version(0, 0, 0));
+    private System.Net.Http.HttpClient? _updateHttp;
     /// <summary>Newest first. Only touched on the UI thread.</summary>
     public ObservableCollection<string> Activity { get; } = [];
 

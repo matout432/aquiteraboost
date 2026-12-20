@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Aquitera.GameBooster.Core\Aquitera.GameBooster.Core.csproj" />
+    <ProjectReference Include="..\Aquitera.GameBooster.Diagnostics\Aquitera.GameBooster.Diagnostics.csproj" />
+    <ProjectReference Include="..\Aquitera.GameBooster.Games\Aquitera.GameBooster.Games.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Versioned, sourced game audio recommendations. Update the file, not the code, when a game changes its menus. -->
+    <EmbeddedResource Include="Profiles\game-audio-profiles.json" LogicalName="Aquitera.GameAudioProfiles.json" />
+  </ItemGroup>
+</Project>

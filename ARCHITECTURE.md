@@ -21,6 +21,19 @@ Added in 0.2:
 - **Engine** (session recorder) → Monitoring, Games, Database, Hardware.
 - **Benchmark** (session comparison, measured effects) → Core only.
 
+Added in 0.3:
+- **Audio** → Core, Diagnostics (Finding model), Games (library ids).
+  - `WindowsAudioInspector` reads, read-only, through MMDevice, IAudioClient::GetMixFormat, ISpatialAudioClient and two HKCU values.
+  - `CompetitiveAudioAdvisor` holds pure rules over an `AudioSnapshot`, tested with synthetic snapshots.
+  - `GameAudioCatalog` is the embedded `Profiles/game-audio-profiles.json`. It is schema-checked on load: a source is required for each game and https only. Update the JSON, not the code, when a game changes its menus.
+  - The only change the Game Audio page makes is the existing `audio.communications-ducking-off` optimization, through the transactional executor.
+- **Updater** → Core only.
+  - `GitHubUpdateChecker` makes one anonymous request to `api.github.com/repos/matout432/aquiteraboost/releases/latest`. It parses the answer and compares the tag (`vX.Y.Z`) with the assembly version.
+  - `UpdateDownloader` streams the asset to `updates\<name>.partial` while hashing it. It checks the size and GitHub's `sha256:` digest, then `MsiPackageInspector` reads the MSI's Property table read-only. Only then is the file renamed.
+  - `UpdateInstaller` starts `msiexec /i` with its normal UI and a verbose log in `logs\update-<version>.log`.
+  - The UI (`UpdateViewModel`) runs the check 3 s after startup, shows the banner, and closes the app once the installer has started.
+  - Releasing: the asset must be named `AquiteraGameBoosterUltimate-<version>-x64.msi` (what `build-installer.ps1` produces), and the tag `v<version>` must match the MSI's ProductVersion.
+
 Rules:
 - Modules depend only on **Core** (Diagnostics also reads Hardware and Games models; Engine orchestrates the measurement modules). No module references the UI.
 - **Backup does not know any concrete change type.** It receives an `ISnapshotRestorer`, so new change types

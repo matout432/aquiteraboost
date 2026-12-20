@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Aquitera.GameBooster.Audio/Aquitera.GameBooster.Audio.csproj" />
     <Project Path="src/Aquitera.GameBooster.Backup/Aquitera.GameBooster.Backup.csproj" />
     <Project Path="src/Aquitera.GameBooster.Benchmark/Aquitera.GameBooster.Benchmark.csproj" />
     <Project Path="src/Aquitera.GameBooster.Core/Aquitera.GameBooster.Core.csproj" />
@@ -12,6 +13,7 @@
     <Project Path="src/Aquitera.GameBooster.Optimizer/Aquitera.GameBooster.Optimizer.csproj" />
     <Project Path="src/Aquitera.GameBooster.Security/Aquitera.GameBooster.Security.csproj" />
     <Project Path="src/Aquitera.GameBooster.UI/Aquitera.GameBooster.UI.csproj" />
+    <Project Path="src/Aquitera.GameBooster.Updater/Aquitera.GameBooster.Updater.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Aquitera.GameBooster.Tests/Aquitera.GameBooster.Tests.csproj" />

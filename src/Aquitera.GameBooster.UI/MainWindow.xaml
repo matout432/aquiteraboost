@@ -21,6 +21,148 @@
             </Grid>
         </DataTemplate>
 
+        <!-- Diagnostic finding: measured facts, recommendation, confidence (Dashboard, Game Audio) -->
+        <DataTemplate x:Key="FindingTemplate" DataType="{x:Type vm:FindingRow}">
+            <Border BorderBrush="{Binding SeverityBrush}" BorderThickness="3,0,0,0" Padding="12,4,0,4" Margin="0,12,0,0">
+                <StackPanel>
+                    <WrapPanel>
+                        <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Border Style="{StaticResource Badge}"><TextBlock Text="{Binding SeverityText}" FontSize="11" Foreground="{Binding SeverityBrush}"/></Border>
+                        <Border Style="{StaticResource Badge}"><TextBlock Text="{Binding ConfidenceText}" FontSize="11"/></Border>
+                    </WrapPanel>
+                    <TextBlock Text="Measured" Foreground="{StaticResource CyanBrush}" FontSize="12" Margin="0,6,0,0"/>
+                    <ItemsControl ItemsSource="{Binding Facts}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding StringFormat=• {0}}" TextWrapping="Wrap" Margin="0,1"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="Recommendation" Foreground="{StaticResource CyanBrush}" FontSize="12" Margin="0,6,0,0"/>
+                    <TextBlock Text="{Binding Recommendation}" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding HowToVerify}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <!-- One recommended in-game setting -->
+        <DataTemplate x:Key="AudioSettingTemplate" DataType="{x:Type vm:AudioSettingRow}">
+            <Grid Margin="0,6,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="230"/>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="100"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Setting}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="{Binding Value}" Foreground="{StaticResource CyanBrush}" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Why}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+                <Border Grid.Column="2" Style="{StaticResource Badge}" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <TextBlock Text="{Binding BasisText}" FontSize="11" Foreground="{Binding BasisBrush}"/>
+                </Border>
+            </Grid>
+        </DataTemplate>
+
+        <!-- ============ Game Audio ============ -->
+        <DataTemplate DataType="{x:Type vm:GameAudioViewModel}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="28,24">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="Windows sound settings" Command="{Binding OpenSoundSettingsCommand}" Style="{StaticResource SecondaryButton}"/>
+                            <Button Content="Classic Sound panel" Command="{Binding OpenClassicSoundCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"/>
+                            <Button Content="Check again" Command="{Binding CheckCommand}" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock Text="Game Audio" Style="{StaticResource H1}"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,4" TextWrapping="Wrap"
+                               Text="Sound setup for competitive games: what Windows reports for your audio device, what to change, and sourced settings for each game. Aquitera reads these values and never edits game files."/>
+                    <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,14" TextWrapping="Wrap"/>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Your audio device" Style="{StaticResource H2}"/>
+                            <ItemsControl ItemsSource="{Binding Device}" ItemTemplate="{StaticResource KeyValueRowTemplate}" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Findings" Style="{StaticResource H2}"/>
+                            <TextBlock Text="{Binding FindingsStatus}" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                            <ItemsControl ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource FindingTemplate}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Visibility="{Binding HasDuckingItem, Converter={StaticResource BoolToVis}}">
+                        <Grid DataContext="{Binding DuckingItem}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="200"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource H2}"/>
+                                <TextBlock Text="{Binding Explanation}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="16,0,0,0">
+                                <TextBlock Text="{Binding StateText}" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="{Binding StateBrush}"/>
+                                <TextBlock Text="{Binding StateDetail}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" TextAlignment="Right" Margin="0,2,0,0"/>
+                                <Button Content="Apply" Command="{Binding ApplyCommand}" Margin="0,12,0,0"/>
+                                <Button Content="Restore original" Command="{Binding RestoreCommand}" Style="{StaticResource SecondaryButton}" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="For every competitive game" Style="{StaticResource H2}"/>
+                            <ItemsControl ItemsSource="{Binding General}" ItemTemplate="{StaticResource AudioSettingTemplate}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="Per game" Style="{StaticResource H2}" Margin="0,8,0,2"/>
+                    <TextBlock Text="{Binding CatalogText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                    <ItemsControl ItemsSource="{Binding Games}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:GameAudioRow}">
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <WrapPanel>
+                                            <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource Badge}"><TextBlock Text="{Binding PresenceText}" FontSize="11" Foreground="{Binding PresenceBrush}"/></Border>
+                                        </WrapPanel>
+                                        <TextBlock Text="{Binding SpatialNote}" Foreground="{StaticResource WarnBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                                                   Visibility="{Binding HasSpatialNote, Converter={StaticResource BoolToVis}}"/>
+                                        <ItemsControl ItemsSource="{Binding Settings}" ItemTemplate="{StaticResource AudioSettingTemplate}" Margin="0,4,0,0"/>
+                                        <ItemsControl ItemsSource="{Binding Notes}" Margin="0,8,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding StringFormat=Note: {0}}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="Sources" Foreground="{StaticResource CyanBrush}" FontSize="12" Margin="0,8,0,0"/>
+                                        <ItemsControl ItemsSource="{Binding Sources}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:SourceLink}">
+                                                    <Button Content="{Binding Title}" Command="{Binding OpenCommand}" ToolTip="{Binding Url}"
+                                                            Style="{StaticResource SecondaryButton}" FontSize="11" Padding="8,3" Margin="0,4,6,0"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </DataTemplate>
+
         <!-- ============ Dashboard ============ -->
         <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -33,32 +175,7 @@
                         <StackPanel>
                             <TextBlock Text="Findings" Style="{StaticResource H2}"/>
                             <TextBlock Text="{Binding FindingsStatus}" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
-                            <ItemsControl ItemsSource="{Binding Findings}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type vm:FindingRow}">
-                                        <Border BorderBrush="{Binding SeverityBrush}" BorderThickness="3,0,0,0" Padding="12,4,0,4" Margin="0,12,0,0">
-                                            <StackPanel>
-                                                <WrapPanel>
-                                                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                                    <Border Style="{StaticResource Badge}"><TextBlock Text="{Binding SeverityText}" FontSize="11" Foreground="{Binding SeverityBrush}"/></Border>
-                                                    <Border Style="{StaticResource Badge}"><TextBlock Text="{Binding ConfidenceText}" FontSize="11"/></Border>
-                                                </WrapPanel>
-                                                <TextBlock Text="Measured" Foreground="{StaticResource CyanBrush}" FontSize="12" Margin="0,6,0,0"/>
-                                                <ItemsControl ItemsSource="{Binding Facts}">
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <TextBlock Text="{Binding StringFormat=• {0}}" TextWrapping="Wrap" Margin="0,1"/>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                                <TextBlock Text="Recommendation" Foreground="{StaticResource CyanBrush}" FontSize="12" Margin="0,6,0,0"/>
-                                                <TextBlock Text="{Binding Recommendation}" TextWrapping="Wrap"/>
-                                                <TextBlock Text="{Binding HowToVerify}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <ItemsControl ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource FindingTemplate}"/>
                         </StackPanel>
                     </Border>
 
@@ -473,6 +590,9 @@
                     <StackPanel>
                         <TextBlock Text="{Binding ElevationText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding VersionText}" Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0"/>
+                        <TextBlock Text="{Binding Updates.StatusText}" Style="{StaticResource Muted}" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        <Button Content="Check for updates" Command="{Binding Updates.CheckNowCommand}" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" Padding="8,4" FontSize="12" HorizontalAlignment="Left"/>
+                        <CheckBox Content="Check at startup" IsChecked="{Binding Updates.CheckOnStartup}" Margin="0,8,0,0" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
                     </StackPanel>
                 </Border>
                 <ListBox ItemsSource="{Binding Pages}" SelectedItem="{Binding Current}" Background="Transparent" BorderThickness="0"
@@ -491,11 +611,46 @@
 
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <ContentControl Content="{Binding Current}"/>
-            <Border Grid.Row="1" Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="18,8">
+            <Border DataContext="{Binding Updates}" Margin="28,16,28,0" Padding="16,12" CornerRadius="8"
+                    Background="#14294D" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsBannerVisible}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="{Binding BannerTitle}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding BannerText}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        <TextBlock Text="{Binding BannerDetail}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        <ProgressBar Value="{Binding DownloadProgress, Mode=OneWay}" Maximum="1" Height="4" Margin="0,8,0,0"
+                                     Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="Download and install" Command="{Binding DownloadAndInstallCommand}" Margin="0,0,8,0"
+                                Visibility="{Binding CanDownload, Converter={StaticResource BoolToVis}}"/>
+                        <Button Content="Cancel" Command="{Binding CancelDownloadCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVis}}"/>
+                        <Button Content="Release notes" Command="{Binding OpenReleasePageCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"/>
+                        <Button Content="Later" Command="{Binding DismissCommand}" Style="{StaticResource SecondaryButton}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <ContentControl Grid.Row="1" Content="{Binding Current}"/>
+            <Border Grid.Row="2" Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="18,8">
                 <TextBlock Text="{Binding LatestActivity}" Style="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
             </Border>
         </Grid>
