@@ -1,2 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\fr.json" LogicalName="Aquitera.Localization.fr.json" />
+  </ItemGroup>
 </Project>

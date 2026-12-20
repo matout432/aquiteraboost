@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.Diagnostics;
 using System.Windows;
 using Aquitera.GameBooster.Updater;
@@ -25,7 +26,7 @@ public sealed partial class UpdateViewModel : ObservableObject
     {
         _s = services;
         _current = Version.TryParse(services.AppVersion, out var v) ? v : new Version(0, 0, 0);
-        _statusText = "Updates not checked yet.";
+        _statusText = L.T("Updates not checked yet.");
     }
 
     [ObservableProperty] private bool _isBannerVisible;
@@ -52,7 +53,7 @@ public sealed partial class UpdateViewModel : ObservableObject
     {
         if (!CheckOnStartup)
         {
-            StatusText = "Automatic update check is off.";
+            StatusText = L.T("Automatic update check is off.");
             return;
         }
         await Task.Delay(StartupDelay); // let the window and the first page load first
@@ -66,7 +67,7 @@ public sealed partial class UpdateViewModel : ObservableObject
     {
         if (IsChecking || IsDownloading) return;
         IsChecking = true;
-        StatusText = "Checking for updates…";
+        StatusText = L.T("Checking for updates…");
         try
         {
             var result = await new GitHubUpdateChecker(_s.UpdateHttp).CheckAsync(_current);
@@ -75,24 +76,24 @@ public sealed partial class UpdateViewModel : ObservableObject
             {
                 case UpdateStatus.Available:
                     ShowAvailable(result.Release!);
-                    StatusText = $"Version {result.Release!.Version.ToString(3)} available.";
+                    StatusText = L.F("Version {0} available.", result.Release!.Version.ToString(3));
                     _s.Log(result.Message);
                     break;
                 case UpdateStatus.UpToDate:
-                    StatusText = $"Up to date · checked {DateTime.Now:HH:mm}";
+                    StatusText = L.F("Up to date · checked {0:t}", DateTime.Now);
                     if (manual) _s.Log(result.Message);
                     break;
                 default:
-                    StatusText = "Update check failed.";
-                    if (manual) _s.Log($"Update check failed: {result.Message}");
+                    StatusText = L.T("Update check failed.");
+                    if (manual) _s.Log(L.F("Update check failed: {0}", result.Message));
                     break;
             }
         }
         catch (Exception ex)
         {
             _s.Logger.Error("Update check failed", ex);
-            StatusText = "Update check failed.";
-            if (manual) _s.Log($"Update check failed: {ex.Message}");
+            StatusText = L.T("Update check failed.");
+            if (manual) _s.Log(L.F("Update check failed: {0}", ex.Message));
         }
         finally { IsChecking = false; }
     }
@@ -110,15 +111,15 @@ public sealed partial class UpdateViewModel : ObservableObject
     {
         _release = release;
         _downloadedPath = null;
-        BannerTitle = $"Update available: version {release.Version.ToString(3)}";
-        var date = release.PublishedAt is { } p ? $", published {p.LocalDateTime:d}" : "";
-        BannerText = $"You have version {_current.ToString(3)}{date}. Your settings, history and backups are kept.";
+        BannerTitle = L.F("Update available: version {0}", release.Version.ToString(3));
+        var date = release.PublishedAt is { } p ? L.F(", published {0:d}", p.LocalDateTime) : "";
+        BannerText = L.F("You have version {0}{1}. Your settings, history and backups are kept.", _current.ToString(3), date);
         CanDownload = release.CanVerifyDownload;
         BannerDetail = release.Installer is null
-            ? "This release has no Windows installer attached; see the release page."
+            ? L.T("This release has no Windows installer attached; see the release page.")
             : release.CanVerifyDownload
-                ? $"{release.Installer.Name} · {Fmt.Bytes(release.Installer.Size)} · checked against the SHA-256 published by GitHub before installing."
-                : "GitHub published no SHA-256 for this installer, so Aquitera will not install it itself; download it from the release page.";
+                ? $"{release.Installer.Name} · {Fmt.Bytes(release.Installer.Size)} · " + L.T("checked against the SHA-256 published by GitHub before installing.")
+                : L.T("GitHub published no SHA-256 for this installer, so Aquitera will not install it itself; download it from the release page.");
         IsBannerVisible = true;
     }
 
@@ -131,7 +132,7 @@ public sealed partial class UpdateViewModel : ObservableObject
         {
             IsDownloading = true;
             DownloadProgress = 0;
-            BannerDetail = "Downloading…";
+            BannerDetail = L.T("Downloading…");
             _downloadCts = new CancellationTokenSource();
             try
             {
@@ -142,16 +143,16 @@ public sealed partial class UpdateViewModel : ObservableObject
                 if (!result.Success)
                 {
                     BannerDetail = result.Message;
-                    _s.Log($"Update download refused or failed: {result.Message}");
+                    _s.Log(L.F("Update download refused or failed: {0}", result.Message));
                     return;
                 }
                 _downloadedPath = result.FilePath;
                 BannerDetail = result.Message;
-                _s.Log($"Update {_release.Version.ToString(3)} downloaded and verified.");
+                _s.Log(L.F("Update {0} downloaded and verified.", _release.Version.ToString(3)));
             }
             catch (OperationCanceledException)
             {
-                BannerDetail = "Download cancelled.";
+                BannerDetail = L.T("Download cancelled.");
                 return;
             }
             finally
@@ -163,10 +164,10 @@ public sealed partial class UpdateViewModel : ObservableObject
         }
 
         var answer = MessageBox.Show(Application.Current.MainWindow!,
-            $"Install Aquitera {_release.Version.ToString(3)} now?\n\n" +
-            "Aquitera will close and the installer will open. Windows will ask for administrator permission.\n" +
-            "Your settings, gaming sessions and optimization backups are kept.",
-            "Install update", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            L.F("Install Aquitera {0} now?", _release.Version.ToString(3)) + "\n\n" +
+            L.T("Aquitera will close and the installer will open. Windows will ask for administrator permission.") + "\n" +
+            L.T("Your settings, gaming sessions and optimization backups are kept."),
+            L.T("Install update"), MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;
 
         var logPath = Path.Combine(_s.DataDirectory, "logs", $"update-{_release.Version.ToString(3)}.log");
@@ -177,7 +178,7 @@ public sealed partial class UpdateViewModel : ObservableObject
         catch (Exception ex)
         {
             _s.Logger.Error("Could not start the installer", ex);
-            BannerDetail = $"Could not start the installer: {ex.Message}";
+            BannerDetail = L.F("Could not start the installer: {0}", ex.Message);
             return;
         }
         _s.Logger.Info($"Installer started for {_release.Version.ToString(3)}; closing the app.");

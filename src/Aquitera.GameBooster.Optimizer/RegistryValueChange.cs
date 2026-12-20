@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.Globalization;
 using System.Text.Json;
 using Aquitera.GameBooster.Core.Optimization;
@@ -71,7 +72,7 @@ public sealed class RegistryValueChange : ISettingChange
     {
         var (kind, value) = Read();
         if (value is not null) return RegistryValueCodec.Display(kind, value);
-        return WindowsDefaultWhenAbsent is { } d ? $"(not set: Windows default {RegistryValueCodec.Display(Kind, d)})" : "(not set)";
+        return WindowsDefaultWhenAbsent is { } d ? L.F("(not set: Windows default {0})", RegistryValueCodec.Display(Kind, d)) : L.T("(not set)");
     }
 
     public bool IsAtTarget()

@@ -1,2 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Aquitera.GameBooster.Core\Aquitera.GameBooster.Core.csproj" />
+  </ItemGroup>
 </Project>

@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
@@ -11,6 +12,27 @@ using CommunityToolkit.Mvvm.Input;
 namespace Aquitera.GameBooster.UI.ViewModels;
 
 public sealed record ChangeRow(string Target, string Current, string TargetValue);
+
+/// <summary>Mode filter: <see cref="Code"/> is the internal name, <see cref="Label"/> what the list shows.</summary>
+public sealed record ModeOption(string Code, string Label)
+{
+    public override string ToString() => Label;
+}
+
+public static class OptimizationText
+{
+    public static string Risk(RiskLevel r) => r switch
+    {
+        RiskLevel.Safe => L.T("Safe"),
+        RiskLevel.Low => L.T("Low"),
+        RiskLevel.Medium => L.T("Medium"),
+        _ => L.T("High"),
+    };
+
+    public static string Category(OptimizationCategory c) => L.T(c.ToString());
+
+    public static string Mode(string code) => code == "All" ? L.T("All") : L.T(code + " mode");
+}
 
 public sealed class OptimizationItemViewModel : ObservableObject
 {
@@ -36,8 +58,8 @@ public sealed class OptimizationItemViewModel : ObservableObject
     public string Explanation => Definition.Explanation;
     public string EstimatedImpact => Definition.EstimatedImpact;
     public string Compatibility => Definition.Compatibility;
-    public string Category => Definition.Category.ToString();
-    public string RiskText => $"Risk: {Definition.Risk}";
+    public string Category => OptimizationText.Category(Definition.Category);
+    public string RiskText => L.F("Risk: {0}", OptimizationText.Risk(Definition.Risk));
     public bool RequiresAdmin => Definition.RequiresAdmin;
     public bool RequiresRestart => Definition.RequiresRestart;
 
@@ -56,12 +78,12 @@ public sealed class OptimizationItemViewModel : ObservableObject
     {
         if (Definition.Category is OptimizationCategory.Audio or OptimizationCategory.Input)
         {
-            MeasuredEffect = "Not measurable with FPS: this setting changes how the PC behaves (sound, input), not frame rate.";
+            MeasuredEffect = L.T("Not measurable with FPS: this setting changes how the PC behaves (sound, input), not frame rate.");
             return;
         }
         if (effects.Count == 0)
         {
-            MeasuredEffect = "Not measured yet. Play a game once before and once after applying this (same scene, same length, PresentMon installed) and Aquitera will compare the sessions.";
+            MeasuredEffect = L.T("Not measured yet. Play a game once before and once after applying this (same scene, same length, PresentMon installed) and Aquitera will compare the sessions.");
             return;
         }
         MeasuredEffect = string.Join("\n", effects.Select(e =>
@@ -69,8 +91,8 @@ public sealed class OptimizationItemViewModel : ObservableObject
             var c = e.Comparison;
             var caveats = c.ConditionWarnings.Count - 1; // the last warning (same scene) always applies
             return $"{e.GameName} ({c.Before.StartedUtc.ToLocalTime():d} → {c.After.StartedUtc.ToLocalTime():d}): {c.Summary}" +
-                   (e.IsolatedChange ? "" : " Other settings also changed between these sessions, so this is not attributable to this optimization alone.") +
-                   (caveats > 0 ? $" {caveats} comparability warning(s): see Sessions & FPS." : "");
+                   (e.IsolatedChange ? "" : " " + L.T("Other settings also changed between these sessions, so this is not attributable to this optimization alone.")) +
+                   (caveats > 0 ? " " + L.F("{0} comparability warning(s): see Sessions & FPS.", caveats) : "");
         }));
     }
 
@@ -90,10 +112,10 @@ public sealed class OptimizationItemViewModel : ObservableObject
 
         StateText = State switch
         {
-            OptimizationState.Applied => "Applied",
-            OptimizationState.NotApplied => "Not applied",
-            OptimizationState.Partial => "Partially applied",
-            _ => "Unavailable",
+            OptimizationState.Applied => L.T("Applied"),
+            OptimizationState.NotApplied => L.T("Not applied"),
+            OptimizationState.Partial => L.T("Partially applied"),
+            _ => L.T("Unavailable"),
         };
         StateBrush = State switch
         {
@@ -102,16 +124,16 @@ public sealed class OptimizationItemViewModel : ObservableObject
             _ => Muted,
         };
         StateDetail = State == OptimizationState.Unavailable ? reason ?? ""
-            : RestorableJournalId is not null ? "Aquitera backup available"
-            : State == OptimizationState.Applied ? "Already set this way before Aquitera"
-            : RequiresAdmin && !_page.IsElevated ? "Needs administrator rights"
+            : RestorableJournalId is not null ? L.T("Aquitera backup available")
+            : State == OptimizationState.Applied ? L.T("Already set this way before Aquitera")
+            : RequiresAdmin && !_page.IsElevated ? L.T("Needs administrator rights")
             : "";
 
         Changes = Definition.Changes.Select(c =>
         {
             string current;
-            try { current = c.IsAvailable(out _) ? c.CurrentValueDisplay() : "n/a"; }
-            catch (Exception ex) { current = $"unreadable ({ex.Message})"; }
+            try { current = c.IsAvailable(out _) ? c.CurrentValueDisplay() : L.T("n/a"); }
+            catch (Exception ex) { current = L.F("unreadable ({0})", ex.Message); }
             return new ChangeRow(c.Target, current, c.TargetValueDisplay);
         }).ToList();
 
@@ -135,16 +157,18 @@ public sealed class OptimizationItemViewModel : ObservableObject
 public sealed class OptimizationPageViewModel : PageViewModel
 {
     private readonly AppServices _s;
-    private string _selectedMode = "All";
+    private ModeOption _selectedMode;
 
     public OptimizationPageViewModel(AppServices s)
     {
         _s = s;
+        Modes = new[] { "All", "Safe", "Balanced", "Advanced" }.Select(code => new ModeOption(code, OptimizationText.Mode(code))).ToList();
+        _selectedMode = Modes[0];
         Items = new ObservableCollection<OptimizationItemViewModel>(s.Catalog.Select(d => new OptimizationItemViewModel(d, this)));
         ItemsView = CollectionViewSource.GetDefaultView(Items);
         ItemsView.Filter = o => o is OptimizationItemViewModel item && MatchesMode(item);
         RefreshCommand = new RelayCommand(RefreshAll, () => !IsBusy);
-        ApplyModeCommand = new AsyncRelayCommand(ApplyModeAsync, () => !IsBusy && _selectedMode != "All");
+        ApplyModeCommand = new AsyncRelayCommand(ApplyModeAsync, () => !IsBusy && _selectedMode.Code != "All");
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName != nameof(IsBusy)) return;
@@ -154,23 +178,23 @@ public sealed class OptimizationPageViewModel : PageViewModel
         };
     }
 
-    public override string Title => "Windows Optimization";
+    public override string Title => L.T("Windows Optimization");
     public override string Glyph => "\uE945";
 
     public ObservableCollection<OptimizationItemViewModel> Items { get; }
     public ICollectionView ItemsView { get; }
-    public IReadOnlyList<string> Modes { get; } = ["All", "Safe", "Balanced", "Advanced"];
+    public IReadOnlyList<ModeOption> Modes { get; }
     public bool IsElevated => _s.IsElevated;
     public bool ShowElevationWarning => !IsElevated && Items.Any(i => i.RequiresAdmin);
     public IRelayCommand RefreshCommand { get; }
     public IAsyncRelayCommand ApplyModeCommand { get; }
 
-    public string SelectedMode
+    public ModeOption SelectedMode
     {
         get => _selectedMode;
         set
         {
-            if (!SetProperty(ref _selectedMode, value)) return;
+            if (value is null || !SetProperty(ref _selectedMode, value)) return;
             ItemsView.Refresh();
             ApplyModeCommand.NotifyCanExecuteChanged();
         }
@@ -183,7 +207,7 @@ public sealed class OptimizationPageViewModel : PageViewModel
     }
 
     private bool MatchesMode(OptimizationItemViewModel item) =>
-        _selectedMode == "All" || (Enum.TryParse<OptimizationMode>(_selectedMode, out var m) && item.Definition.Modes.Contains(m));
+        _selectedMode.Code == "All" || (Enum.TryParse<OptimizationMode>(_selectedMode.Code, out var m) && item.Definition.Modes.Contains(m));
 
     private void RefreshAll()
     {
@@ -207,18 +231,18 @@ public sealed class OptimizationPageViewModel : PageViewModel
         var d = item.Definition;
         var text = $"{d.Title}\n\n" +
                    string.Join("\n", item.Changes.Select(c => $"• {c.Target}\n    {c.Current}  →  {c.TargetValue}")) +
-                   $"\n\nRisk: {d.Risk}\nEstimated impact: {d.EstimatedImpact}" +
-                   (d.RequiresRestart ? "\n\nA Windows restart is needed for this to take effect." : "") +
-                   "\n\nThe current values are backed up first and can be restored at any time.\n\nApply this change?";
-        if (!Confirm(text, "Confirm optimization")) return;
-        await RunAsync(() => _s.Executor.Apply(d), $"Apply \"{d.Title}\"");
+                   "\n\n" + L.F("Risk: {0}", OptimizationText.Risk(d.Risk)) + "\n" + L.F("Estimated impact: {0}", d.EstimatedImpact) +
+                   (d.RequiresRestart ? "\n\n" + L.T("A Windows restart is needed for this to take effect.") : "") +
+                   "\n\n" + L.T("The current values are backed up first and can be restored at any time.") + "\n\n" + L.T("Apply this change?");
+        if (!Confirm(text, L.T("Confirm optimization"))) return;
+        await RunAsync(() => _s.Executor.Apply(d), L.F("Apply \"{0}\"", d.Title), restartNotice: d.RequiresRestart);
     }
 
     public async Task RestoreAsync(OptimizationItemViewModel item)
     {
         if (item.RestorableJournalId is not { } id) return;
-        if (!Confirm($"Restore the settings that were in place before \"{item.Title}\" was applied?", "Restore original settings")) return;
-        await RunAsync(() => _s.Executor.Restore(id), $"Restore \"{item.Title}\"");
+        if (!Confirm(L.F("Restore the settings that were in place before \"{0}\" was applied?", item.Title), L.T("Restore original settings"))) return;
+        await RunAsync(() => _s.Executor.Restore(id), L.F("Restore \"{0}\"", item.Title), restartNotice: item.RequiresRestart);
     }
 
     private async Task ApplyModeAsync()
@@ -226,18 +250,18 @@ public sealed class OptimizationPageViewModel : PageViewModel
         var candidates = Items.Where(i => MatchesMode(i) && i.CanApply).ToList();
         if (candidates.Count == 0)
         {
-            MessageBox.Show(Owner(), $"Everything in {SelectedMode} mode that can be applied here is already applied.", "Aquitera", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Owner(), L.F("Everything in {0} that can be applied here is already applied.", SelectedMode.Label), "Aquitera", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        var text = $"{SelectedMode} mode will apply {candidates.Count} optimization(s):\n\n" +
-                   string.Join("\n", candidates.Select(c => $"• {c.Title} (risk: {c.Definition.Risk})")) +
-                   "\n\nEach one is backed up, verified, and can be restored individually.\n\nContinue?";
-        if (!Confirm(text, $"Apply {SelectedMode} mode")) return;
+        var text = L.F("{0} will apply {1} optimization(s):", SelectedMode.Label, candidates.Count) + "\n\n" +
+                   string.Join("\n", candidates.Select(c => "• " + L.F("{0} (risk: {1})", c.Title, OptimizationText.Risk(c.Definition.Risk)))) +
+                   "\n\n" + L.T("Each one is backed up, verified, and can be restored individually.") + "\n\n" + L.T("Continue?");
+        if (!Confirm(text, L.F("Apply {0}", SelectedMode.Label))) return;
         foreach (var c in candidates)
-            await RunAsync(() => _s.Executor.Apply(c.Definition), $"Apply \"{c.Title}\"", quietOnSuccess: true);
+            await RunAsync(() => _s.Executor.Apply(c.Definition), L.F("Apply \"{0}\"", c.Title), quietOnSuccess: true);
     }
 
-    private async Task RunAsync(Func<OperationResult> operation, string label, bool quietOnSuccess = false)
+    private async Task RunAsync(Func<OperationResult> operation, string label, bool quietOnSuccess = false, bool restartNotice = false)
     {
         IsBusy = true;
         try
@@ -246,7 +270,7 @@ public sealed class OptimizationPageViewModel : PageViewModel
             _s.Log($"{label}: {result.Message}");
             if (!result.Success)
                 MessageBox.Show(Owner(), result.Message, label, MessageBoxButton.OK, MessageBoxImage.Warning);
-            else if (!quietOnSuccess && result.Message.Contains("Restart", StringComparison.Ordinal))
+            else if (!quietOnSuccess && restartNotice)
                 MessageBox.Show(Owner(), result.Message, label, MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)

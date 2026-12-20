@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 namespace Aquitera.GameBooster.Audio;
 
 /// <summary>Values of PKEY_AudioEndpoint_FormFactor (EndpointFormFactor in mmdeviceapi.h).</summary>
@@ -23,15 +24,15 @@ public static class EndpointFormFactorExtensions
 
     public static string Display(this EndpointFormFactor f) => f switch
     {
-        EndpointFormFactor.Headphones => "headphones",
-        EndpointFormFactor.Headset => "headset (headphones + microphone)",
-        EndpointFormFactor.Speakers => "speakers",
-        EndpointFormFactor.DigitalAudioDisplayDevice => "monitor or TV (HDMI / DisplayPort)",
-        EndpointFormFactor.Spdif => "S/PDIF digital output",
-        EndpointFormFactor.LineLevel => "line out",
-        EndpointFormFactor.Handset => "handset",
-        EndpointFormFactor.RemoteNetworkDevice => "network audio device",
-        _ => "unknown type",
+        EndpointFormFactor.Headphones => L.T("headphones"),
+        EndpointFormFactor.Headset => L.T("headset (headphones + microphone)"),
+        EndpointFormFactor.Speakers => L.T("speakers"),
+        EndpointFormFactor.DigitalAudioDisplayDevice => L.T("monitor or TV (HDMI / DisplayPort)"),
+        EndpointFormFactor.Spdif => L.T("S/PDIF digital output"),
+        EndpointFormFactor.LineLevel => L.T("line out"),
+        EndpointFormFactor.Handset => L.T("handset"),
+        EndpointFormFactor.RemoteNetworkDevice => L.T("network audio device"),
+        _ => L.T("unknown type"),
     };
 }
 

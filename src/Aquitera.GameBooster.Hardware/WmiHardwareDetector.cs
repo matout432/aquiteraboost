@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.Globalization;
 using System.Management;
 using System.Runtime.Intrinsics.Arm;
@@ -22,19 +23,19 @@ public sealed class WmiHardwareDetector
         var warnings = new List<string>();
         var cpu = Section("CPU", DetectCpu, warnings);
         var gpus = Section("GPU", DetectGpus, warnings) ?? [];
-        var memory = Section("Memory", DetectMemory, warnings);
-        var board = Section("Motherboard/BIOS", DetectBoard, warnings);
-        var disks = Section("Storage", DetectDisks, warnings) ?? [];
-        var os = Section("Operating system", DetectOs, warnings);
+        var memory = Section(L.T("Memory"), DetectMemory, warnings);
+        var board = Section(L.T("Motherboard/BIOS"), DetectBoard, warnings);
+        var disks = Section(L.T("Storage"), DetectDisks, warnings) ?? [];
+        var os = Section(L.T("Operating system"), DetectOs, warnings);
 
-        warnings.Add("Temperatures, power draw and live clocks are not read yet: they need a sensor driver (planned: LibreHardwareMonitor integration).");
+        warnings.Add(L.T("Temperatures, power draw and live clocks are not read yet: they need a sensor driver (planned: LibreHardwareMonitor integration)."));
         return new HardwareSnapshot(DateTime.UtcNow, cpu, gpus, memory, board, disks, os, warnings);
     }
 
     private static T? Section<T>(string name, Func<T> detect, List<string> warnings) where T : class
     {
         try { return detect(); }
-        catch (Exception ex) { warnings.Add($"{name}: detection failed ({ex.GetType().Name}: {ex.Message})"); return null; }
+        catch (Exception ex) { warnings.Add(L.F("{0}: detection failed ({1}: {2})", name, ex.GetType().Name, ex.Message)); return null; }
     }
 
     // ---------------- CPU ----------------
@@ -209,7 +210,7 @@ public sealed class WmiHardwareDetector
                     12 => "SD", 15 => "Virtual (file)", 16 => "Storage Spaces", 17 => "NVMe", var o => $"Other ({o})"
                 },
                 SizeBytes: Long(r, "Size") ?? 0,
-                Health: Int(r, "HealthStatus") switch { 0 => "Healthy", 1 => "Warning", 2 => "Unhealthy", _ => "Unknown" },
+                Health: Int(r, "HealthStatus") switch { 0 => L.T("Healthy"), 1 => L.T("Warning"), 2 => L.T("Unhealthy"), _ => L.T("Unknown") },
                 DriveLetters: letters.TryGetValue(number, out var dl) ? dl : []));
         }
         return list.OrderBy(d => d.DeviceNumber).ToList();

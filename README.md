@@ -18,7 +18,8 @@ A Windows gaming performance suite that only does what it can measure and only c
 - **Game Library:** Steam and Epic Games installs, flagging games that sit on a hard disk.
 - **Sessions & FPS:** each time a library game runs, a session is recorded automatically: CPU, GPU, RAM and VRAM load every second, and with PresentMon installed, every frame (average FPS, 1 % / 0.1 % lows, frame-time percentiles, stutters). Two sessions can be compared, with warnings when conditions differ. The Optimization page shows the *measured* effect next to each estimate.
 - **Optimization History:** every apply, restore, rollback and recovery, with the backups available.
-- **Updates:** at startup Aquitera checks this repository's latest GitHub release. You can turn this off in the sidebar.
+- **Languages:** English and French. By default the language of Windows; change it on the **Settings** page.
+- **Updates:** at startup Aquitera checks this repository's latest GitHub release. You can turn this off on the Settings page.
   - When a newer version exists, a banner offers to download it.
   - The installer is verified: size, GitHub's SHA-256, and the MSI's product identity and version.
   - After you confirm, it opens with its normal dialogs; settings and backups are kept.
@@ -54,7 +55,7 @@ dotnet test
 dotnet run --project src\Aquitera.GameBooster.UI
 ```
 
-Aquitera asks for administrator rights when it starts, through the normal Windows UAC prompt, so every optimization is available. If you decline, it runs as a standard user, locks the administrator-only optimizations, and offers a **Restart as administrator** button. Turn off **Start as administrator** in the sidebar to stop the prompt.
+Aquitera asks for administrator rights when it starts, through the normal Windows UAC prompt, so every optimization is available. If you decline, it runs as a standard user, locks the administrator-only optimizations, and offers a **Restart as administrator** button. Turn off **Start as administrator** on the Settings page to stop the prompt.
 
 **Build output location:** when the repository sits in a short path, output goes to `artifacts\`. In deep folders,
 where `obj\` paths would exceed Windows' 260-character limit, it goes to `%TEMP%\aquitera-build\` instead (see `Directory.Build.props`).

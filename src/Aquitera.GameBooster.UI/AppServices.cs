@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using Aquitera.GameBooster.Backup;
+using Aquitera.GameBooster.Core.Localization;
 using Aquitera.GameBooster.Core.Logging;
 using Aquitera.GameBooster.Core.Optimization;
 using Aquitera.GameBooster.Database;
@@ -48,6 +49,7 @@ public sealed class AppServices
     public const string AutoRecordSetting = "sessions.autoRecord";
     public const string StartAsAdminSetting = "startup.runAsAdmin";
     public const string PresentMonPathSetting = "presentmon.path";
+    public const string LanguageSetting = "ui.language"; // system | en | fr
 
     /// <summary>One HTTP client for update checks and downloads (GitHub only).</summary>
     public System.Net.Http.HttpClient UpdateHttp => _updateHttp ??= Updater.GitHubUpdateChecker.CreateHttpClient(
@@ -56,7 +58,7 @@ public sealed class AppServices
     /// <summary>Newest first. Only touched on the UI thread.</summary>
     public ObservableCollection<string> Activity { get; } = [];
 
-    public static AppServices Create()
+    public static AppServices Create(string? languageOverride = null)
     {
         var dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Aquitera", "GameBooster");
         Directory.CreateDirectory(dataDir);
@@ -71,6 +73,11 @@ public sealed class AppServices
         var journals = new JournalStore(Path.Combine(dataDir, "backups"));
         var elevated = Elevation.IsElevated();
         logger.Info($"Starting v{version}, schema v{schema}, elevated={elevated}");
+
+        // Language first: catalog texts and every page are built in it. Changing it applies after a restart.
+        var settings = new SettingsRepository(db);
+        L.SetLanguage(L.Resolve(languageOverride ?? settings.Get(LanguageSetting)));
+        logger.Info($"UI language: {L.Language}");
 
         var sessions = new SessionRepository(db);
         var abandoned = sessions.CloseAbandoned();
@@ -91,7 +98,7 @@ public sealed class AppServices
             Games = GameLibraryService.CreateDefault(),
             IsElevated = elevated,
             Sessions = sessions,
-            Settings = new SettingsRepository(db),
+            Settings = settings,
         };
         services.Recorder = new GamingSessionRecorder(sessions, new SessionRecorderContext
         {
@@ -144,14 +151,14 @@ public sealed class AppServices
     {
         var info = PresentMonLocator.Locate(Settings.Get(PresentMonPathSetting), [ToolsDirectory, Path.Combine(AppContext.BaseDirectory, "tools")]);
         if (info is null)
-            return new PresentMonAvailability(null, $"PresentMon is not installed. Put the PresentMon console executable from Intel's official GitHub releases in {ToolsDirectory}.");
+            return new PresentMonAvailability(null, L.F("PresentMon is not installed. Put the PresentMon console executable from Intel's official GitHub releases in {0}.", ToolsDirectory));
         if (!info.Signature.IsTrusted)
-            return new PresentMonAvailability(null, $"{Path.GetFileName(info.Path)} was found but refused: {info.Signature.Status}.");
+            return new PresentMonAvailability(null, L.F("{0} was found but refused: {1}.", Path.GetFileName(info.Path), info.Signature.Status));
         if (!string.Equals(info.Signature.Organization, "Intel Corporation", StringComparison.OrdinalIgnoreCase))
-            return new PresentMonAvailability(null, $"{Path.GetFileName(info.Path)} was found but refused: it is signed by {info.Signature.Organization ?? "an unknown publisher"}, not Intel Corporation.");
+            return new PresentMonAvailability(null, L.F("{0} was found but refused: it is signed by {1}, not Intel Corporation.", Path.GetFileName(info.Path), info.Signature.Organization ?? L.T("an unknown publisher")));
         if (!Security.Privileges.CanUseEtwTracing())
-            return new PresentMonAvailability(null, $"PresentMon {info.Version} is ready, but frame capture needs administrator rights or membership of the Windows group \"Performance Log Users\".");
-        return new PresentMonAvailability(info.Path, $"PresentMon {info.Version} (signed by Intel Corporation) is ready.");
+            return new PresentMonAvailability(null, L.F("PresentMon {0} is ready, but frame capture needs administrator rights or membership of the Windows group \"Performance Log Users\".", info.Version));
+        return new PresentMonAvailability(info.Path, L.F("PresentMon {0} (signed by Intel Corporation) is ready.", info.Version));
     }
 
     /// <summary>Hardware detection is slow (WMI): run once in the background and share the result.</summary>

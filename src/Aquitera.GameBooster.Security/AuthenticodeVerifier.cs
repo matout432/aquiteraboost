@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using System.Security.Principal;
@@ -18,13 +19,13 @@ public static class AuthenticodeVerifier
 
     public static SignatureInfo Verify(string path)
     {
-        if (!File.Exists(path)) return new SignatureInfo(false, null, null, "File not found");
+        if (!File.Exists(path)) return new SignatureInfo(false, null, null, L.T("File not found"));
         var rc = WinVerify(Path.GetFullPath(path));
         var subject = TryGetSubject(path);
         var cn = SubjectPart(subject, "CN");
         var org = SubjectPart(subject, "O");
         return rc == 0
-            ? new SignatureInfo(true, cn, org, "Valid signature")
+            ? new SignatureInfo(true, cn, org, L.T("Valid signature"))
             : new SignatureInfo(false, cn, org, Describe(rc));
     }
 
@@ -39,13 +40,13 @@ public static class AuthenticodeVerifier
 
     private static string Describe(int rc) => unchecked((uint)rc) switch
     {
-        0x800B0100 => "Not signed",
-        0x80096010 => "The file was modified after it was signed",
-        0x800B0109 => "Signed with a certificate that is not trusted on this PC",
-        0x800B0101 => "The signing certificate has expired",
-        0x800B010C => "The signing certificate was revoked",
-        0x800B0111 => "The signature is explicitly distrusted",
-        var u => $"Signature not valid (0x{u:X8})",
+        0x800B0100 => L.T("Not signed"),
+        0x80096010 => L.T("The file was modified after it was signed"),
+        0x800B0109 => L.T("Signed with a certificate that is not trusted on this PC"),
+        0x800B0101 => L.T("The signing certificate has expired"),
+        0x800B010C => L.T("The signing certificate was revoked"),
+        0x800B0111 => L.T("The signature is explicitly distrusted"),
+        var u => L.F("Signature not valid (0x{0:X8})", u),
     };
 
     private static string? TryGetSubject(string path)

@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using Aquitera.GameBooster.Core.Optimization;
@@ -12,14 +13,14 @@ public sealed class PowerPlanChange(Guid targetScheme) : ISettingChange
     public Guid TargetScheme { get; } = targetScheme;
 
     public string ChangeType => TypeName;
-    public string Target => "Active power plan";
+    public string Target => L.T("Active power plan");
     public string TargetValueDisplay => Describe(TargetScheme);
 
     public bool IsAvailable(out string? reason)
     {
         if (NativePower.GetFriendlyName(TargetScheme) is null)
         {
-            reason = "This power plan is not installed on this PC (common on Modern Standby laptops).";
+            reason = L.T("This power plan is not installed on this PC (common on Modern Standby laptops).");
             return false;
         }
         reason = null;

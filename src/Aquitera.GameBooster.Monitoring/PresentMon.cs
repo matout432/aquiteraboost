@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -209,7 +210,7 @@ public sealed class PresentMonCapture : IDisposable
     public bool HasExited => _process.HasExited;
 
     public string? EarlyExitError => _process.HasExited && !_stopped
-        ? $"PresentMon stopped unexpectedly (exit code {_process.ExitCode}). {StdErr()}".Trim()
+        ? (L.F("PresentMon stopped unexpectedly (exit code {0}).", _process.ExitCode) + " " + StdErr()).Trim()
         : null;
 
     public static PresentMonCapture Start(string exePath, Func<int, bool> includeProcess)

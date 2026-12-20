@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.Diagnostics;
 using System.Globalization;
 using System.Management;
@@ -96,10 +97,10 @@ public sealed class TcpGlobalChange : ISettingChange
     }
 
     public static TcpGlobalChange AutoTuningNormal(ITcpGlobalBackend? backend = null) =>
-        new(AutoTuning, 3, "TCP receive window auto-tuning", backend);
+        new(AutoTuning, 3, L.T("TCP receive window auto-tuning"), backend);
 
     public static TcpGlobalChange ReceiveSideScalingEnabled(ITcpGlobalBackend? backend = null) =>
-        new(Rss, 1, "Receive Side Scaling (RSS)", backend);
+        new(Rss, 1, L.T("Receive Side Scaling (RSS)"), backend);
 
     /// <summary>Used by the restorer: the target is irrelevant, only the parameter matters.</summary>
     public static TcpGlobalChange ForParameter(string parameter, ITcpGlobalBackend? backend = null) => parameter switch
@@ -113,18 +114,18 @@ public sealed class TcpGlobalChange : ISettingChange
     public int TargetValue { get; }
     public string ChangeType => TypeName;
     public string Target { get; }
-    public string TargetValueDisplay => $"{_tokens[TargetValue]} (Windows default)";
+    public string TargetValueDisplay => L.F("{0} (Windows default)", _tokens[TargetValue]);
 
     public bool IsAvailable(out string? reason)
     {
         var values = _backend.Read(Parameter);
-        if (values.Count == 0) { reason = "This setting could not be read on this PC."; return false; }
+        if (values.Count == 0) { reason = L.T("This setting could not be read on this PC."); return false; }
         if (values.Values.Distinct().Count() > 1)
         {
-            reason = $"The TCP templates use different values ({Describe(values)}); Aquitera will not overwrite a custom configuration.";
+            reason = L.F("The TCP templates use different values ({0}); Aquitera will not overwrite a custom configuration.", Describe(values));
             return false;
         }
-        if (!_tokens.ContainsKey(values.Values.First())) { reason = $"Unrecognised value {values.Values.First()}."; return false; }
+        if (!_tokens.ContainsKey(values.Values.First())) { reason = L.F("Unrecognised value {0}.", values.Values.First()); return false; }
         reason = null;
         return true;
     }
@@ -166,7 +167,7 @@ public sealed class TcpGlobalChange : ISettingChange
 
     private string Describe(IReadOnlyDictionary<string, int> values)
     {
-        if (values.Count == 0) return "unreadable";
+        if (values.Count == 0) return L.T("unreadable");
         var distinct = values.Values.Distinct().ToList();
         return distinct.Count == 1
             ? Token(distinct[0])

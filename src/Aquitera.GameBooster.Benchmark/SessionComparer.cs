@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using Aquitera.GameBooster.Core.Sessions;
 
 namespace Aquitera.GameBooster.Benchmark;
@@ -37,48 +38,48 @@ public static class SessionComparer
 
         var metrics = new List<MetricDelta>
         {
-            Delta("Average FPS", "FPS", fb?.AverageFps, fa?.AverageFps, higherIsBetter: true),
+            Delta(L.T("Average FPS"), "FPS", fb?.AverageFps, fa?.AverageFps, higherIsBetter: true),
             Delta("1% low (99th percentile)", "FPS", fb?.Low1PercentFps, fa?.Low1PercentFps, higherIsBetter: true),
             Delta("0.1% low (99.9th percentile)", "FPS", fb?.Low01PercentFps, fa?.Low01PercentFps, higherIsBetter: true),
-            Delta("99th percentile frame time", "ms", fb?.P99FrameTimeMs, fa?.P99FrameTimeMs, higherIsBetter: false),
-            Delta("Stutters per minute", "/min", fb?.StuttersPerMinute, fa?.StuttersPerMinute, higherIsBetter: false),
-            Delta("Frame time variation", "%", fb?.FrameTimeVariation * 100, fa?.FrameTimeVariation * 100, higherIsBetter: false),
-            Delta("Average CPU load", "%", sb?.AverageCpuPercent, sa?.AverageCpuPercent, higherIsBetter: null),
-            Delta("Average GPU load", "%", sb?.AverageGpuPercent, sa?.AverageGpuPercent, higherIsBetter: null),
+            Delta(L.T("99th percentile frame time"), "ms", fb?.P99FrameTimeMs, fa?.P99FrameTimeMs, higherIsBetter: false),
+            Delta(L.T("Stutters per minute"), "/min", fb?.StuttersPerMinute, fa?.StuttersPerMinute, higherIsBetter: false),
+            Delta(L.T("Frame time variation"), "%", fb?.FrameTimeVariation * 100, fa?.FrameTimeVariation * 100, higherIsBetter: false),
+            Delta(L.T("Average CPU load"), "%", sb?.AverageCpuPercent, sa?.AverageCpuPercent, higherIsBetter: null),
+            Delta(L.T("Average GPU load"), "%", sb?.AverageGpuPercent, sa?.AverageGpuPercent, higherIsBetter: null),
         };
 
         var warnings = new List<string>();
         if (before.GameUniqueId != after.GameUniqueId)
-            warnings.Add($"Different games ({before.GameName} vs {after.GameName}): the numbers are not comparable.");
+            warnings.Add(L.F("Different games ({0} vs {1}): the numbers are not comparable.", before.GameName, after.GameName));
         if (fb is null || fa is null)
-            warnings.Add("At least one session has no frame data (PresentMon was not available): only system load can be compared.");
-        foreach (var (s, label) in new[] { (before, "first"), (after, "second") })
+            warnings.Add(L.T("At least one session has no frame data (PresentMon was not available): only system load can be compared."));
+        foreach (var (s, label) in new[] { (before, L.T("The first capture")), (after, L.T("The second capture")) })
         {
             var f = s.Summary?.Frames;
             if (f is null) continue;
             if (f.DurationSeconds < MinCaptureSeconds)
-                warnings.Add($"The {label} capture lasted only {f.DurationSeconds:0} s; use at least {MinCaptureSeconds:0} s of gameplay.");
+                warnings.Add(L.F("{0} lasted only {1:0} s; use at least {2:0} s of gameplay.", label, f.DurationSeconds, MinCaptureSeconds));
             if (f.FrameCount < MinFramesForReliableLows)
-                warnings.Add($"The {label} capture has {f.FrameCount} frames; 0.1% lows need at least {MinFramesForReliableLows}.");
+                warnings.Add(L.F("{0} has {1} frames; 0.1% lows need at least {2}.", label, f.FrameCount, MinFramesForReliableLows));
         }
         if (fb is not null && fa is not null)
         {
             var ratio = Math.Max(fb.DurationSeconds, fa.DurationSeconds) / Math.Max(1, Math.Min(fb.DurationSeconds, fa.DurationSeconds));
             if (ratio > 2)
-                warnings.Add("The captures have very different lengths, so they probably cover different scenes.");
+                warnings.Add(L.T("The captures have very different lengths, so they probably cover different scenes."));
         }
 
         var cb = before.Conditions;
         var ca = after.Conditions;
         if (cb is not null && ca is not null)
         {
-            if (cb.GpuDriver != ca.GpuDriver) warnings.Add($"The graphics driver changed ({cb.GpuDriver} → {ca.GpuDriver}).");
+            if (cb.GpuDriver != ca.GpuDriver) warnings.Add(L.F("The graphics driver changed ({0} → {1}).", cb.GpuDriver, ca.GpuDriver));
             if (cb.DesktopResolutionX != ca.DesktopResolutionX || cb.DesktopResolutionY != ca.DesktopResolutionY || cb.DesktopRefreshHz != ca.DesktopRefreshHz)
-                warnings.Add($"The display mode changed ({cb.DesktopResolutionX}×{cb.DesktopResolutionY} @ {cb.DesktopRefreshHz} Hz → {ca.DesktopResolutionX}×{ca.DesktopResolutionY} @ {ca.DesktopRefreshHz} Hz).");
-            if (cb.PowerPlan != ca.PowerPlan) warnings.Add($"The power plan changed ({cb.PowerPlan} → {ca.PowerPlan}).");
-            if (cb.OsBuild != ca.OsBuild) warnings.Add($"Windows was updated (build {cb.OsBuild} → {ca.OsBuild}).");
+                warnings.Add(L.F("The display mode changed ({0}×{1} @ {2} Hz → {3}×{4} @ {5} Hz).", cb.DesktopResolutionX, cb.DesktopResolutionY, cb.DesktopRefreshHz, ca.DesktopResolutionX, ca.DesktopResolutionY, ca.DesktopRefreshHz));
+            if (cb.PowerPlan != ca.PowerPlan) warnings.Add(L.F("The power plan changed ({0} → {1}).", cb.PowerPlan, ca.PowerPlan));
+            if (cb.OsBuild != ca.OsBuild) warnings.Add(L.F("Windows was updated (build {0} → {1}).", cb.OsBuild, ca.OsBuild));
         }
-        warnings.Add("Aquitera cannot tell whether the same part of the game was played. For a fair test, replay the same scene (a built-in benchmark or the same route) for the same duration.");
+        warnings.Add(L.T("Aquitera cannot tell whether the same part of the game was played. For a fair test, replay the same scene (a built-in benchmark or the same route) for the same duration."));
 
         var added = after.ActiveOptimizations.Except(before.ActiveOptimizations).ToList();
         var removed = before.ActiveOptimizations.Except(after.ActiveOptimizations).ToList();
@@ -99,16 +100,16 @@ public static class SessionComparer
 
     private static string BuildSummary(IReadOnlyList<MetricDelta> metrics, bool hasFrames)
     {
-        if (!hasFrames) return "No frame-rate comparison possible: capture FPS with PresentMon in both sessions.";
+        if (!hasFrames) return L.T("No frame-rate comparison possible: capture FPS with PresentMon in both sessions.");
         var avg = metrics[0];
         var low = metrics[1];
         // The UI text is English: format numbers invariantly so a French Windows doesn't print "11,1%".
         string Describe(MetricDelta m) => m.Verdict switch
         {
-            DeltaVerdict.Better => FormattableString.Invariant($"{m.Name} improved by {Math.Abs(m.DeltaPercent!.Value):0.0}%"),
-            DeltaVerdict.Worse => FormattableString.Invariant($"{m.Name} dropped by {Math.Abs(m.DeltaPercent!.Value):0.0}%"),
-            DeltaVerdict.WithinNoise => FormattableString.Invariant($"{m.Name} is unchanged within normal variation ({m.DeltaPercent:+0.0;-0.0}%)"),
-            _ => $"{m.Name}: not available",
+            DeltaVerdict.Better => L.F("{0} improved by {1:0.0}%", m.Name, Math.Abs(m.DeltaPercent!.Value)),
+            DeltaVerdict.Worse => L.F("{0} dropped by {1:0.0}%", m.Name, Math.Abs(m.DeltaPercent!.Value)),
+            DeltaVerdict.WithinNoise => L.F("{0} is unchanged within normal variation ({1:+0.0;-0.0}%)", m.Name, m.DeltaPercent),
+            _ => L.F("{0}: not available", m.Name),
         };
         return $"Measured: {Describe(avg)}; {Describe(low)}.";
     }

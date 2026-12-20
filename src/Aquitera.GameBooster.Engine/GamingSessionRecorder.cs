@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using Aquitera.GameBooster.Core.Logging;
 using Aquitera.GameBooster.Core.Sessions;
 using Aquitera.GameBooster.Database;
@@ -71,7 +72,7 @@ public sealed class GamingSessionRecorder : IDisposable
             lock (_gate)
             {
                 if (_active is null)
-                    return new RecorderStatus(IsWatching, null, null, null, 0, IsWatching ? "Waiting for a game to start." : "Automatic recording is off.");
+                    return new RecorderStatus(IsWatching, null, null, null, 0, IsWatching ? L.T("Waiting for a game to start.") : L.T("Automatic recording is off."));
                 return new RecorderStatus(true, _active.Game.Name, _active.StartedUtc, _active.Capture?.Frames.LiveFps,
                     _active.Capture?.Frames.FrameCount ?? 0, _active.CaptureStatus);
             }
@@ -90,7 +91,7 @@ public sealed class GamingSessionRecorder : IDisposable
         _watcher.Stop();
         string? id;
         lock (_gate) id = _active?.Game.UniqueId;
-        if (id is not null) Finish(id, "Session ended because recording was stopped or Aquitera closed.");
+        if (id is not null) Finish(id, L.T("Session ended because recording was stopped or Aquitera closed."));
         RaiseStatus();
     }
 
@@ -116,21 +117,21 @@ public sealed class GamingSessionRecorder : IDisposable
             var id = _repo.Create(game.UniqueId, game.Name, started, conditions, optimizations);
 
             var active = new ActiveSession(game, id, started);
-            var pm = SafeGet(_ctx.PresentMon) ?? new PresentMonAvailability(null, "PresentMon status unknown.");
+            var pm = SafeGet(_ctx.PresentMon) ?? new PresentMonAvailability(null, L.T("PresentMon status unknown."));
             if (pm.Path is null)
             {
-                active.CaptureStatus = $"FPS not captured: {pm.Reason}";
+                active.CaptureStatus = L.F("FPS not captured: {0}", pm.Reason);
             }
             else
             {
                 try
                 {
                     active.Capture = PresentMonCapture.Start(pm.Path, pid => _watcher.IsGameProcess(game.UniqueId, pid));
-                    active.CaptureStatus = "Capturing frames with PresentMon.";
+                    active.CaptureStatus = L.T("Capturing frames with PresentMon.");
                 }
                 catch (Exception ex)
                 {
-                    active.CaptureStatus = $"FPS not captured: PresentMon could not start ({ex.Message}).";
+                    active.CaptureStatus = L.F("FPS not captured: PresentMon could not start ({0}).", ex.Message);
                     _log.Error("PresentMon start failed", ex);
                 }
             }
@@ -162,7 +163,7 @@ public sealed class GamingSessionRecorder : IDisposable
                 if (a.Capture?.EarlyExitError is { } err && !a.CaptureFailed)
                 {
                     a.CaptureFailed = true;
-                    a.CaptureStatus = $"FPS capture stopped: {err}";
+                    a.CaptureStatus = L.F("FPS capture stopped: {0}", err);
                     _log.Warn(a.CaptureStatus);
                 }
             }
@@ -193,13 +194,13 @@ public sealed class GamingSessionRecorder : IDisposable
                 {
                     var result = a.Capture.Stop();
                     frames = FrameStatistics.Compute(result.FrameTimesMs);
-                    status = result.Error is not null ? $"FPS capture incomplete: {result.Error}"
-                        : frames is null ? "No frames were captured for this game (it may have stayed in a launcher, or PresentMon could not see its presentation)."
-                        : $"{frames.FrameCount:N0} frames captured with PresentMon.";
+                    status = result.Error is not null ? L.F("FPS capture incomplete: {0}", result.Error)
+                        : frames is null ? L.T("No frames were captured for this game (it may have stayed in a launcher, or PresentMon could not see its presentation).")
+                        : L.F("{0:N0} frames captured with PresentMon.", frames.FrameCount);
                 }
                 catch (Exception ex)
                 {
-                    status = $"FPS capture failed while stopping: {ex.Message}";
+                    status = L.F("FPS capture failed while stopping: {0}", ex.Message);
                     _log.Error("PresentMon stop failed", ex);
                 }
                 finally { a.Capture.Dispose(); }

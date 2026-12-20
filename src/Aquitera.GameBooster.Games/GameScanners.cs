@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.Win32;
@@ -43,14 +44,14 @@ public sealed class SteamLibraryScanner : IGameLibraryScanner
         var warnings = new List<string>();
         var root = _steamRootOverride ?? FindSteamRoot();
         if (root is null || !Directory.Exists(root))
-            return new ScanResult([], ["Steam is not installed (no SteamPath in the registry)."]);
+            return new ScanResult([], [L.T("Steam is not installed (no SteamPath in the registry).")]);
 
         var libraries = new List<string> { root };
         var vdf = Path.Combine(root, "steamapps", "libraryfolders.vdf");
         if (File.Exists(vdf))
         {
             try { libraries.AddRange(ParseLibraryFolders(File.ReadAllText(vdf))); }
-            catch (FormatException ex) { warnings.Add($"Could not parse {vdf}: {ex.Message}"); }
+            catch (FormatException ex) { warnings.Add(L.F("Could not parse {0}: {1}", vdf, ex.Message)); }
         }
 
         var games = new List<GameInstall>();
@@ -58,7 +59,7 @@ public sealed class SteamLibraryScanner : IGameLibraryScanner
         foreach (var lib in libraries.Select(NormalizePath).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var steamapps = Path.Combine(lib, "steamapps");
-            if (!Directory.Exists(steamapps)) { warnings.Add($"Library folder not found: {lib}"); continue; }
+            if (!Directory.Exists(steamapps)) { warnings.Add(L.F("Library folder not found: {0}", lib)); continue; }
             foreach (var manifest in Directory.EnumerateFiles(steamapps, "appmanifest_*.acf"))
             {
                 try
@@ -131,7 +132,7 @@ public sealed class EpicLibraryScanner : IGameLibraryScanner
     public ScanResult Scan()
     {
         if (!Directory.Exists(_manifestDir))
-            return new ScanResult([], ["Epic Games Launcher is not installed (no manifest folder)."]);
+            return new ScanResult([], [L.T("Epic Games Launcher is not installed (no manifest folder).")]);
 
         var games = new List<GameInstall>();
         var warnings = new List<string>();
@@ -186,7 +187,7 @@ public sealed class GameLibraryService(IEnumerable<IGameLibraryScanner> scanners
             }
             catch (Exception ex)
             {
-                warnings.Add($"{scanner.Platform}: scan failed ({ex.Message})");
+                warnings.Add(L.F("{0}: scan failed ({1})", scanner.Platform, ex.Message));
             }
         }
         return new ScanResult(games, warnings);

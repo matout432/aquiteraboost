@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using Aquitera.GameBooster.Games;
 using Aquitera.GameBooster.Hardware;
 
@@ -71,16 +72,14 @@ public static class FindingsEngine
         findings.Add(new Finding(
             "memory.below-rated-speed",
             FindingSeverity.Warning,
-            "Memory runs well below its rated speed",
+            L.T("Memory runs well below its rated speed"),
             [
-                $"{slow.Count} module(s) with part number {first.PartNumber} are rated {first.RatedSpeedFromPartNumber} MT/s (decoded from the part number).",
-                $"Windows reports them running at {first.RunningSpeedMts} MT/s.",
+                L.F("{0} module(s) with part number {1} are rated {2} MT/s (decoded from the part number).", slow.Count, first.PartNumber, first.RatedSpeedFromPartNumber),
+                L.F("Windows reports them running at {0} MT/s.", first.RunningSpeedMts),
             ],
-            "Enable the memory profile in your BIOS/UEFI (called XMP, DOCP or EXPO depending on the motherboard), then check stability. " +
-            "Memory speed often matters in CPU-limited games, and on AMD Ryzen it also sets the Infinity Fabric clock. " +
-            "Aquitera never changes BIOS settings: this step is yours.",
+            L.T("Enable the memory profile in your BIOS/UEFI (called XMP, DOCP or EXPO depending on the motherboard), then check stability. Memory speed often matters in CPU-limited games, and on AMD Ryzen it also sets the Infinity Fabric clock. Aquitera never changes BIOS settings: this step is yours."),
             Confidence.High,
-            "Task Manager > Performance > Memory shows the running speed. After enabling the profile it should read the rated value."));
+            L.T("Task Manager > Performance > Memory shows the running speed. After enabling the profile it should read the rated value.")));
     }
 
     private static void SingleMemoryModule(DiagnosticsInput input, List<Finding> findings)
@@ -89,12 +88,11 @@ public static class FindingsEngine
         findings.Add(new Finding(
             "memory.single-module",
             FindingSeverity.Suggestion,
-            "Only one memory module detected",
-            [$"One module detected: {modules[0].Slot}, {modules[0].CapacityBytes / (1024 * 1024 * 1024)} GB."],
-            "A single module usually means single-channel memory, which halves memory bandwidth. A second identical module enables dual-channel. " +
-            "Some laptops combine soldered memory with one slot, so check your model's specifications first.",
+            L.T("Only one memory module detected"),
+            [L.F("One module detected: {0}, {1} GB.", modules[0].Slot, modules[0].CapacityBytes / (1024 * 1024 * 1024))],
+            L.T("A single module usually means single-channel memory, which halves memory bandwidth. A second identical module enables dual-channel. Some laptops combine soldered memory with one slot, so check your model's specifications first."),
             Confidence.Medium,
-            "Task Manager > Performance > Memory shows 'Slots used'. CPU-Z's Memory tab shows the channel mode."));
+            L.T("Task Manager > Performance > Memory shows 'Slots used'. CPU-Z's Memory tab shows the channel mode.")));
     }
 
     private static void LowSystemDriveSpace(DiagnosticsInput input, List<Finding> findings)
@@ -104,11 +102,11 @@ public static class FindingsEngine
         findings.Add(new Finding(
             "storage.system-drive-low",
             FindingSeverity.Warning,
-            $"Low free space on the system drive ({sys.Letter}:)",
-            [$"{sys.Letter}: has {Gb(sys.FreeBytes)} free of {Gb(sys.TotalBytes)} ({sys.FreeRatio:P0})."],
-            "Free some space with Settings > System > Storage > Cleanup recommendations. Windows Update, shader caches and the page file all need free space on this drive.",
+            L.F("Low free space on the system drive ({0}:)", sys.Letter),
+            [L.F("{0}: has {1} free of {2} ({3:P0}).", sys.Letter, Gb(sys.FreeBytes), Gb(sys.TotalBytes), sys.FreeRatio)],
+            L.T("Free some space with Settings > System > Storage > Cleanup recommendations. Windows Update, shader caches and the page file all need free space on this drive."),
             Confidence.High,
-            "File Explorer > This PC shows free space per drive."));
+            L.T("File Explorer > This PC shows free space per drive.")));
     }
 
     private static void LowGameDriveSpace(DiagnosticsInput input, List<Finding> findings)
@@ -119,12 +117,12 @@ public static class FindingsEngine
             findings.Add(new Finding(
                 $"storage.game-drive-low.{d.Letter}",
                 FindingSeverity.Suggestion,
-                $"Game drive {d.Letter}: is almost full",
-                [$"{d.Letter}: has {Gb(d.FreeBytes)} free of {Gb(d.TotalBytes)} ({d.FreeRatio:P0}).",
-                 $"{input.Games.Count(g => g.DriveLetter == d.Letter)} installed game(s) are on this drive."],
-                "Game updates are often downloaded and unpacked next to the game and can fail or slow down when space runs out. Keep 10-15% free.",
+                L.F("Game drive {0}: is almost full", d.Letter),
+                [L.F("{0}: has {1} free of {2} ({3:P0}).", d.Letter, Gb(d.FreeBytes), Gb(d.TotalBytes), d.FreeRatio),
+                 L.F("{0} installed game(s) are on this drive.", input.Games.Count(g => g.DriveLetter == d.Letter))],
+                L.T("Game updates are often downloaded and unpacked next to the game and can fail or slow down when space runs out. Keep 10-15% free."),
                 Confidence.High,
-                "File Explorer > This PC."));
+                L.T("File Explorer > This PC.")));
         }
     }
 
@@ -136,12 +134,12 @@ public static class FindingsEngine
         findings.Add(new Finding(
             "storage.games-on-hdd",
             FindingSeverity.Suggestion,
-            $"{onHdd.Count} game(s) installed on a hard disk",
-            [string.Join(", ", onHdd.Take(5).Select(g => g.Name)) + (onHdd.Count > 5 ? $" and {onHdd.Count - 5} more" : "") + " are on a drive Windows reports as HDD."],
-            "Moving them to an SSD usually shortens loading and reduces texture-streaming stutter. Use the launcher's own Move feature so it keeps track of the game.",
+            L.F("{0} game(s) installed on a hard disk", onHdd.Count),
+            [L.F("{0} are on a drive Windows reports as HDD.", string.Join(", ", onHdd.Take(5).Select(g => g.Name)) + (onHdd.Count > 5 ? L.F(" and {0} more", onHdd.Count - 5) : ""))],
+            L.T("Moving them to an SSD usually shortens loading and reduces texture-streaming stutter. Use the launcher's own Move feature so it keeps track of the game."),
             Confidence.High,
-            "Steam > Settings > Storage shows which drive each game is on."));
+            L.T("Steam > Settings > Storage shows which drive each game is on.")));
     }
 
-    private static string Gb(long bytes) => $"{bytes / 1024d / 1024 / 1024:0.#} GB";
+    private static string Gb(long bytes) => L.F("{0:0.#} GB", bytes / 1024d / 1024 / 1024);
 }

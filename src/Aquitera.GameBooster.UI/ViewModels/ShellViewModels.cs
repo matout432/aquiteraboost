@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Aquitera.GameBooster.Core.Localization;
 using Aquitera.GameBooster.Hardware;
 using Aquitera.GameBooster.Monitoring;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -34,7 +35,12 @@ public static class FindingRows
 
     public static FindingRow From(Diagnostics.Finding f) => new(
         f.Title,
-        f.Severity.ToString(),
+        f.Severity switch
+        {
+            Diagnostics.FindingSeverity.Warning => L.T("Warning"),
+            Diagnostics.FindingSeverity.Suggestion => L.T("Suggestion"),
+            _ => L.T("Info"),
+        },
         f.Severity switch
         {
             Diagnostics.FindingSeverity.Warning => Warn,
@@ -43,8 +49,13 @@ public static class FindingRows
         },
         f.MeasuredFacts,
         f.Recommendation,
-        $"Confidence: {f.Confidence}",
-        $"How to check: {f.HowToVerify}");
+        f.Confidence switch
+        {
+            Diagnostics.Confidence.High => L.T("Confidence: High"),
+            Diagnostics.Confidence.Medium => L.T("Confidence: Medium"),
+            _ => L.T("Confidence: Low"),
+        },
+        L.F("How to check: {0}", f.HowToVerify));
 
     private static Brush Frozen(string hex)
     {
@@ -58,7 +69,7 @@ public static class Fmt
 {
     public static string Bytes(long bytes)
     {
-        string[] units = ["B", "KB", "MB", "GB", "TB"];
+        string[] units = [L.T("B"), L.T("KB"), L.T("MB"), L.T("GB"), L.T("TB")];
         double v = bytes;
         var u = 0;
         while (v >= 1024 && u < units.Length - 1) { v /= 1024; u++; }
@@ -75,6 +86,7 @@ public sealed class MainViewModel : ObservableObject
     {
         _s = services;
         var optimizations = new OptimizationPageViewModel(services);
+        Updates = new UpdateViewModel(services);
         Pages =
         [
             new DashboardViewModel(services),
@@ -84,9 +96,9 @@ public sealed class MainViewModel : ObservableObject
             new GamesViewModel(services),
             new SessionsViewModel(services),
             new HistoryViewModel(services),
+            new SettingsViewModel(services, Updates),
         ];
         _current = Pages[0];
-        Updates = new UpdateViewModel(services);
         _s.Activity.CollectionChanged += (_, _) => OnPropertyChanged(nameof(LatestActivity));
         _ = ActivateSafelyAsync(_current);
     }
@@ -108,29 +120,17 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    public string LatestActivity => _s.Activity.FirstOrDefault() ?? "Ready.";
+    public string LatestActivity => _s.Activity.FirstOrDefault() ?? L.T("Ready.");
 
-    public string VersionText => $"v{_s.AppVersion} preview";
+    public string VersionText => L.F("v{0} preview", _s.AppVersion);
 
     public string ElevationText => _s.IsElevated
-        ? "Running as administrator."
-        : "Standard user. Optimizations that need administrator rights are locked.";
+        ? L.T("Running as administrator.")
+        : L.T("Standard user. Optimizations that need administrator rights are locked.");
 
     public bool IsElevated => _s.IsElevated;
 
     public bool CanRestartAsAdmin => !_s.IsElevated;
-
-    /// <summary>Ask for administrator rights (UAC) every time Aquitera starts.</summary>
-    public bool StartAsAdmin
-    {
-        get => _s.StartAsAdmin;
-        set
-        {
-            _s.StartAsAdmin = value;
-            OnPropertyChanged();
-            _s.Log(value ? "Aquitera will ask for administrator rights when it starts." : "Aquitera will start as a standard user.");
-        }
-    }
 
     public IRelayCommand RestartAsAdminCommand => _restartAsAdmin ??= new RelayCommand(RestartAsAdmin);
     private IRelayCommand? _restartAsAdmin;
@@ -152,7 +152,7 @@ public sealed class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             _s.Logger.Error($"Page {page.Title} failed to load", ex);
-            _s.Log($"{page.Title}: failed to load ({ex.Message})");
+            _s.Log(L.F("{0}: failed to load ({1})", page.Title, ex.Message));
         }
     }
 }
@@ -167,7 +167,7 @@ public sealed class DashboardViewModel : PageViewModel
     private int _samples;
 
     private double _cpuPercent, _gpuPercent, _ramPercent;
-    private string _cpuText = "measuring…", _gpuText = "measuring…", _ramText = "…", _commitText = "…";
+    private string _cpuText = L.T("measuring…"), _gpuText = L.T("measuring…"), _ramText = "…", _commitText = "…";
     private PointCollection _cpuPoints = [];
     private IReadOnlyList<double> _perCore = [];
     private IReadOnlyList<KeyValueRow> _summary = [];
@@ -179,7 +179,7 @@ public sealed class DashboardViewModel : PageViewModel
         _timer.Tick += async (_, _) => await TickAsync();
     }
 
-    public override string Title => "Dashboard";
+    public override string Title => L.T("Dashboard");
     public override string Glyph => "\uE80F";
 
     public double CpuPercent { get => _cpuPercent; private set => SetProperty(ref _cpuPercent, value); }
@@ -196,7 +196,7 @@ public sealed class DashboardViewModel : PageViewModel
     public IReadOnlyList<KeyValueRow> Summary { get => _summary; private set => SetProperty(ref _summary, value); }
 
     private IReadOnlyList<FindingRow> _findings = [];
-    private string _findingsStatus = "Analysing this PC…";
+    private string _findingsStatus = L.T("Analysing this PC…");
     public IReadOnlyList<FindingRow> Findings { get => _findings; private set => SetProperty(ref _findings, value); }
     public string FindingsStatus { get => _findingsStatus; private set => SetProperty(ref _findingsStatus, value); }
 
@@ -220,8 +220,8 @@ public sealed class DashboardViewModel : PageViewModel
 
         Findings = findings.Select(FindingRows.From).ToList();
         FindingsStatus = Findings.Count == 0
-            ? "No issues found by the current rules (memory speed and channels, free space, game storage)."
-            : $"{Findings.Count} finding(s). Facts below were measured on this PC; recommendations are advice.";
+            ? L.T("No issues found by the current rules (memory speed and channels, free space, game storage).")
+            : L.F("{0} finding(s). Facts below were measured on this PC; recommendations are advice.", Findings.Count);
         foreach (var f in findings) _s.Logger.Info($"Finding {f.Id}: {string.Join(" | ", f.MeasuredFacts)}");
     }
 
@@ -240,27 +240,27 @@ public sealed class DashboardViewModel : PageViewModel
         catch (Exception ex)
         {
             _s.Logger.Error("Monitoring sample failed", ex);
-            CpuText = "error";
+            CpuText = L.T("error");
         }
         finally { _sampling = false; }
     }
 
     private void Apply(SystemSample s)
     {
-        var pending = _samples < 2 ? "measuring…" : "unavailable";
+        var pending = _samples < 2 ? L.T("measuring…") : L.T("unavailable");
         CpuPercent = s.CpuPercent ?? 0;
         CpuText = s.CpuPercent is double c ? $"{c:0}%" : pending;
         GpuPercent = s.GpuPercent ?? 0;
         GpuText = s.GpuPercent is double g ? $"{g:0}%" : pending;
         RamPercent = s.MemoryLoadPercent;
         RamText = $"{Fmt.Bytes(s.MemoryUsedBytes)} / {Fmt.Bytes(s.MemoryTotalBytes)}";
-        CommitText = $"Committed memory: {Fmt.Bytes(s.CommitUsedBytes)} of {Fmt.Bytes(s.CommitLimitBytes)} limit (RAM + page file)";
+        CommitText = L.F("Committed memory: {0} of {1} limit (RAM + page file)", Fmt.Bytes(s.CommitUsedBytes), Fmt.Bytes(s.CommitLimitBytes));
         PerCore = s.PerCoreCpuPercent;
         var vramTotal = _s.GetHardwareAsync() is { IsCompletedSuccessfully: true } hw
             ? hw.Result.Gpus.Where(g => g.MemoryIsExact).Select(g => g.DedicatedMemoryBytes).Max() : null;
         VramText = s.VramUsedBytes is long vramUsed
-            ? $"VRAM in use: {Fmt.Bytes(vramUsed)}{(vramTotal is long t ? $" of {Fmt.Bytes(t)}" : "")}"
-            : $"VRAM in use: {pending}";
+            ? vramTotal is long t ? L.F("VRAM in use: {0} of {1}", Fmt.Bytes(vramUsed), Fmt.Bytes(t)) : L.F("VRAM in use: {0}", Fmt.Bytes(vramUsed))
+            : L.F("VRAM in use: {0}", pending);
 
         if (s.CpuPercent is double cpu)
         {
@@ -279,15 +279,17 @@ public sealed class DashboardViewModel : PageViewModel
     {
         var hw = await _s.GetHardwareAsync();
         var rows = new List<KeyValueRow>();
-        if (hw.Cpu is { } cpu) rows.Add(new("Processor", $"{cpu.Name} · {cpu.PhysicalCores} cores / {cpu.LogicalProcessors} threads"));
-        foreach (var gpu in hw.Gpus) rows.Add(new("Graphics", gpu.Name));
+        if (hw.Cpu is { } cpu) rows.Add(new(L.T("Processor"), L.F("{0} · {1} cores / {2} threads", cpu.Name, cpu.PhysicalCores, cpu.LogicalProcessors)));
+        foreach (var gpu in hw.Gpus) rows.Add(new(L.T("Graphics card"), gpu.Name));
         if (hw.Memory is { } mem)
         {
             var speed = mem.Modules.Select(m => m.RunningSpeedMts).FirstOrDefault(v => v is > 0);
-            rows.Add(new("Memory", $"{Fmt.Bytes(mem.TotalBytes)}{(speed is int sp ? $" · running at {sp} MT/s" : "")} · {mem.Modules.Count} module(s)"));
+            rows.Add(new(L.T("Memory"), Fmt.Bytes(mem.TotalBytes)
+                + (speed is int sp ? " · " + L.F("running at {0} MT/s", sp) : "")
+                + " · " + L.F("{0} module(s)", mem.Modules.Count)));
         }
-        foreach (var d in hw.Disks) rows.Add(new("Storage", $"{d.Name} · {d.BusType} {d.MediaType.Display()} · {Fmt.Bytes(d.SizeBytes)}"));
-        if (hw.Os is { } os) rows.Add(new("Windows", $"{os.Caption} (build {os.Build})"));
+        foreach (var d in hw.Disks) rows.Add(new(L.T("Storage"), $"{d.Name} · {d.BusType} {d.MediaType.Display()} · {Fmt.Bytes(d.SizeBytes)}"));
+        if (hw.Os is { } os) rows.Add(new("Windows", L.F("{0} (build {1})", os.Caption, os.Build)));
         Summary = rows;
     }
 }
@@ -305,7 +307,7 @@ public sealed class HardwareViewModel : PageViewModel
         RefreshCommand = new AsyncRelayCommand(() => LoadAsync(refresh: true));
     }
 
-    public override string Title => "My Hardware";
+    public override string Title => L.T("My Hardware");
     public override string Glyph => "\uE950";
 
     public IAsyncRelayCommand RefreshCommand { get; }
@@ -318,13 +320,13 @@ public sealed class HardwareViewModel : PageViewModel
     private async Task LoadAsync(bool refresh)
     {
         IsBusy = true;
-        Status = "Detecting hardware…";
+        Status = L.T("Detecting hardware…");
         try
         {
             var hw = await _s.GetHardwareAsync(refresh);
             Sections = Build(hw);
             Warnings = hw.Warnings;
-            Status = $"Detected {hw.CollectedUtc.ToLocalTime():T}";
+            Status = L.F("Detected {0:T}", hw.CollectedUtc.ToLocalTime());
         }
         finally { IsBusy = false; }
     }
@@ -334,62 +336,62 @@ public sealed class HardwareViewModel : PageViewModel
         var sections = new List<InfoSection>();
         if (hw.Cpu is { } c)
         {
-            sections.Add(new("Processor",
+            sections.Add(new(L.T("Processor"),
             [
-                new("Model", c.Name),
-                new("Manufacturer", c.Manufacturer),
-                new("Architecture", c.Architecture),
-                new("Cores / threads", $"{c.PhysicalCores} / {c.LogicalProcessors}"),
-                new("Rated max clock", c.MaxClockMhz is int mhz ? $"{mhz} MHz (from WMI; not the live boost clock)" : "unknown"),
-                new("Cache", $"L2 {(c.L2CacheKb is int l2 ? Fmt.Bytes(l2 * 1024L) : "?")} · L3 {(c.L3CacheKb is int l3 ? Fmt.Bytes(l3 * 1024L) : "?")}"),
-                new("Instruction sets", c.InstructionSets.Count > 0 ? string.Join(", ", c.InstructionSets) : "none detected"),
+                new(L.T("Model"), c.Name),
+                new(L.T("Manufacturer"), c.Manufacturer),
+                new(L.T("Architecture"), c.Architecture),
+                new(L.T("Cores / threads"), $"{c.PhysicalCores} / {c.LogicalProcessors}"),
+                new(L.T("Rated max clock"), c.MaxClockMhz is int mhz ? L.F("{0} MHz (from WMI; not the live boost clock)", mhz) : L.T("unknown")),
+                new(L.T("Cache"), $"L2 {(c.L2CacheKb is int l2 ? Fmt.Bytes(l2 * 1024L) : "?")} · L3 {(c.L3CacheKb is int l3 ? Fmt.Bytes(l3 * 1024L) : "?")}"),
+                new(L.T("Instruction sets"), c.InstructionSets.Count > 0 ? string.Join(", ", c.InstructionSets) : L.T("none detected")),
             ]));
         }
         foreach (var g in hw.Gpus)
         {
             var vram = g.DedicatedMemoryBytes is long b
-                ? g.MemoryIsExact ? Fmt.Bytes(b) : $"{Fmt.Bytes(b)} (approximate: WMI caps this value at 4 GB)"
-                : "unknown";
-            sections.Add(new($"Graphics · {g.Vendor}",
+                ? g.MemoryIsExact ? Fmt.Bytes(b) : L.F("{0} (approximate: WMI caps this value at 4 GB)", Fmt.Bytes(b))
+                : L.T("unknown");
+            sections.Add(new(L.F("Graphics · {0}", g.Vendor),
             [
-                new("Model", g.Name),
-                new("Dedicated memory", vram),
-                new("Driver", $"{g.DriverVersion ?? "?"}{(g.DriverDate is DateTime d ? $" ({d:d})" : "")}"),
-                new("Display mode", g.ResolutionX is int x && g.ResolutionY is int y ? $"{x} × {y} @ {g.RefreshRateHz} Hz" : "no display attached"),
+                new(L.T("Model"), g.Name),
+                new(L.T("Dedicated memory"), vram),
+                new(L.T("Driver"), $"{g.DriverVersion ?? "?"}{(g.DriverDate is DateTime d ? $" ({d:d})" : "")}"),
+                new(L.T("Display mode"), g.ResolutionX is int x && g.ResolutionY is int y ? $"{x} × {y} @ {g.RefreshRateHz} Hz" : L.T("no display attached")),
             ]));
         }
         if (hw.Memory is { } m)
         {
-            var rows = new List<KeyValueRow> { new("Total", Fmt.Bytes(m.TotalBytes)) };
+            var rows = new List<KeyValueRow> { new(L.T("Total"), Fmt.Bytes(m.TotalBytes)) };
             rows.AddRange(m.Modules.Select(mod =>
             {
                 var running = mod.RunningSpeedMts?.ToString(CultureInfo.CurrentCulture) ?? "?";
                 var rated = mod.RatedSpeedFromPartNumber is int r
-                    ? r > (mod.RunningSpeedMts ?? 0) + 100
-                        ? $" · rated {r} MT/s per part number: XMP/DOCP/EXPO appears to be off"
-                        : $" · rated {r} MT/s per part number"
+                    ? " · " + (r > (mod.RunningSpeedMts ?? 0) + 100
+                        ? L.F("rated {0} MT/s per part number: XMP/DOCP/EXPO appears to be off", r)
+                        : L.F("rated {0} MT/s per part number", r))
                     : "";
                 var vendor = mod.Manufacturer is { Length: > 0 } v && !v.Equals("Unknown", StringComparison.OrdinalIgnoreCase) ? $"{v} " : "";
-                return new KeyValueRow(mod.Slot, $"{Fmt.Bytes(mod.CapacityBytes)} · running at {running} MT/s{rated} · {vendor}{mod.PartNumber}");
+                return new KeyValueRow(mod.Slot, $"{Fmt.Bytes(mod.CapacityBytes)} · {L.F("running at {0} MT/s", running)}{rated} · {vendor}{mod.PartNumber}");
             }));
-            sections.Add(new("Memory", rows));
+            sections.Add(new(L.T("Memory"), rows));
         }
         if (hw.Board is { } bd)
         {
-            sections.Add(new("Motherboard & BIOS",
+            sections.Add(new(L.T("Motherboard & BIOS"),
             [
-                new("Motherboard", $"{bd.Manufacturer} {bd.Product}"),
+                new(L.T("Motherboard"), $"{bd.Manufacturer} {bd.Product}"),
                 new("BIOS", $"{bd.BiosVendor} {bd.BiosVersion}{(bd.BiosDate is DateTime d ? $" ({d:d})" : "")}"),
             ]));
         }
         if (hw.Disks.Count > 0)
         {
-            sections.Add(new("Storage", hw.Disks.Select(d => new KeyValueRow(
-                d.DriveLetters.Count > 0 ? string.Join(" ", d.DriveLetters.Select(l => $"{l}:")) : $"Disk {d.DeviceNumber}",
-                $"{d.Name} · {d.BusType} {d.MediaType.Display()} · {Fmt.Bytes(d.SizeBytes)} · Health: {d.Health}")).ToList()));
+            sections.Add(new(L.T("Storage"), hw.Disks.Select(d => new KeyValueRow(
+                d.DriveLetters.Count > 0 ? string.Join(" ", d.DriveLetters.Select(l => $"{l}:")) : L.F("Disk {0}", d.DeviceNumber),
+                $"{d.Name} · {d.BusType} {d.MediaType.Display()} · {Fmt.Bytes(d.SizeBytes)} · {L.F("Health: {0}", d.Health)}")).ToList()));
         }
         if (hw.Os is { } os)
-            sections.Add(new("Operating system", [new("Windows", os.Caption), new("Version", $"{os.Version} (build {os.Build})")]));
+            sections.Add(new(L.T("Operating system"), [new("Windows", os.Caption), new(L.T("Version"), L.F("{0} (build {1})", os.Version, os.Build))]));
         return sections;
     }
 }

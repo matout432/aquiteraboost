@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Security.Principal;
@@ -87,18 +88,43 @@ public static class ElevatedRelaunch
         try
         {
             Process.Start(psi)?.Dispose();
-            message = "Restarting with administrator rights.";
+            message = L.T("Restarting with administrator rights.");
             return RelaunchOutcome.Started;
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == ErrorCancelled)
         {
-            message = "Administrator rights were declined in the Windows prompt; running as a standard user.";
+            message = L.T("Administrator rights were declined in the Windows prompt; running as a standard user.");
             return RelaunchOutcome.Declined;
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
-            message = $"Could not restart with administrator rights ({ex.Message}); running as a standard user.";
+            message = L.F("Could not restart with administrator rights ({0}); running as a standard user.", ex.Message);
             return RelaunchOutcome.Failed;
+        }
+    }
+
+    /// <summary>
+    /// Restarts the app at the same privilege level (used after a language change). An elevated process starts an elevated copy
+    /// without a new prompt; a standard one is not asked again (the attempted flag is set).
+    /// </summary>
+    public static bool RestartSameLevel(string exePath, IReadOnlyList<string> args, out string message)
+    {
+        var psi = new ProcessStartInfo(exePath)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(exePath) ?? Environment.CurrentDirectory,
+        };
+        foreach (var a in BuildArguments(args, Environment.ProcessId, CurrentUserSid())) psi.ArgumentList.Add(a);
+        try
+        {
+            Process.Start(psi)?.Dispose();
+            message = L.T("Restarting.");
+            return true;
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            message = ex.Message;
+            return false;
         }
     }
 

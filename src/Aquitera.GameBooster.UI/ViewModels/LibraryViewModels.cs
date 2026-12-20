@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using Aquitera.GameBooster.Backup;
 using Aquitera.GameBooster.Hardware;
 using CommunityToolkit.Mvvm.Input;
@@ -23,7 +24,7 @@ public sealed class GamesViewModel : PageViewModel
         ScanCommand = new AsyncRelayCommand(() => ScanAsync(refresh: true));
     }
 
-    public override string Title => "Game Library";
+    public override string Title => L.T("Game Library");
     public override string Glyph => "\uE7FC";
 
     public IAsyncRelayCommand ScanCommand { get; }
@@ -36,7 +37,7 @@ public sealed class GamesViewModel : PageViewModel
     private async Task ScanAsync(bool refresh)
     {
         IsBusy = true;
-        Summary = "Scanning Steam and Epic Games libraries…";
+        Summary = L.T("Scanning Steam and Epic Games libraries…");
         try
         {
             var hardwareTask = _s.GetHardwareAsync();
@@ -54,14 +55,14 @@ public sealed class GamesViewModel : PageViewModel
                     g.SizeBytes is long b and > 0 ? Fmt.Bytes(b) : "",
                     media.Display(),
                     media == DiskMediaType.Hdd
-                        ? "Installed on a hard disk. Moving it to an SSD usually shortens loading and reduces texture-streaming stutter. Use the launcher's own Move feature."
+                        ? L.T("Installed on a hard disk. Moving it to an SSD usually shortens loading and reduces texture-streaming stutter. Use the launcher's own Move feature.")
                         : null);
             }).ToList();
             Warnings = result.Warnings;
             var onHdd = Games.Count(g => g.HasAdvice);
-            Summary = $"{Games.Count} game(s) found" + (onHdd > 0 ? $" · {onHdd} on a hard disk" : "");
+            Summary = L.F("{0} game(s) found", Games.Count) + (onHdd > 0 ? " · " + L.F("{0} on a hard disk", onHdd) : "");
             _scanned = true;
-            _s.Log($"Game library scan: {Summary}");
+            _s.Log(L.F("Game library scan: {0}", Summary));
         }
         finally { IsBusy = false; }
     }
@@ -81,20 +82,30 @@ public sealed class HistoryViewModel : PageViewModel
         RefreshCommand = new AsyncRelayCommand(ActivateAsync);
     }
 
-    public override string Title => "Optimization History";
+    public override string Title => L.T("Optimization History");
     public override string Glyph => "\uE81C";
 
     public IAsyncRelayCommand RefreshCommand { get; }
     public IReadOnlyList<HistoryRow> Rows { get => _rows; private set => SetProperty(ref _rows, value); }
     public string BackupSummary { get => _backupSummary; private set => SetProperty(ref _backupSummary, value); }
 
+    private static string ActionText(Core.History.HistoryAction a) => a switch
+    {
+        Core.History.HistoryAction.Applied => L.T("Applied"),
+        Core.History.HistoryAction.ApplyFailedRolledBack => L.T("Failed, rolled back"),
+        Core.History.HistoryAction.ApplyFailedRollbackIncomplete => L.T("Failed, rollback incomplete"),
+        Core.History.HistoryAction.Restored => L.T("Restored"),
+        Core.History.HistoryAction.RestoreFailed => L.T("Restore failed"),
+        _ => L.T("Recovered after interruption"),
+    };
+
     public override async Task ActivateAsync()
     {
         var (entries, journals) = await Task.Run(() => (_s.History.GetRecent(200), _s.Journals.LoadAll()));
-        Rows = entries.Select(e => new HistoryRow(e.TimestampUtc.ToLocalTime().ToString("g"), e.Title, e.Action.ToString(), e.Details)).ToList();
+        Rows = entries.Select(e => new HistoryRow(e.TimestampUtc.ToLocalTime().ToString("g"), L.T(e.Title), ActionText(e.Action), L.T(e.Details))).ToList();
         var restorable = journals.Journals.Count(j => j.Status is JournalStatus.Applied or JournalStatus.RestoreFailed);
-        BackupSummary = $"{restorable} restorable backup(s) · {journals.Journals.Count} journal(s) on disk" +
-                        (journals.CorruptFiles.Count > 0 ? $" · {journals.CorruptFiles.Count} failed the integrity check" : "") +
-                        $" · stored in {_s.Journals.RootPath}";
+        BackupSummary = L.F("{0} restorable backup(s) · {1} journal(s) on disk", restorable, journals.Journals.Count) +
+                        (journals.CorruptFiles.Count > 0 ? " · " + L.F("{0} failed the integrity check", journals.CorruptFiles.Count) : "") +
+                        " · " + L.F("stored in {0}", _s.Journals.RootPath);
     }
 }

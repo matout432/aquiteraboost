@@ -35,6 +35,7 @@ Added in 0.3:
   - Releasing: the asset must be named `AquiteraGameBoosterUltimate-<version>-x64.msi` (what `build-installer.ps1` produces), and the tag `v<version>` must match the MSI's ProductVersion.
 
 Rules:
+- **Localization:** user-facing text goes through `Core.Localization.L` (`L.T("English text")`, `L.F("format {0}", …)`) in C# and `{l:Tr 'English text'}` in XAML. The English text is the key; French lives in the embedded `Core/Localization/fr.json`. The language is chosen once at startup (setting `ui.language`: system | en | fr), so a change applies after a restart. Logs and exception texts stay English. `LocalizationTests` fails when a text has no French entry.
 - Modules depend only on **Core** (Diagnostics also reads Hardware and Games models; Engine orchestrates the measurement modules). No module references the UI.
 - **Backup does not know any concrete change type.** It receives an `ISnapshotRestorer`, so new change types
   (services, scheduled tasks, NIC properties…) only need code in the Optimizer.

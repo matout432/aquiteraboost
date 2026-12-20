@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.2 — 2026-12-20
+
+### Added
+- **French interface.** Every page, message, dialog, optimization description, diagnostic and game-audio explanation is translated (about 600 texts).
+  - The language follows Windows by default; choose **Same as Windows / English / Français** on the new Settings page. A change applies after **Restart now** (same rights, no new UAC prompt when already elevated).
+  - In-game setting names on the Game Audio page stay as in the games' English menus; their explanations are translated.
+  - Logs stay in English. Numbers and dates follow the Windows format.
+- **Settings page** (spec page 22): language, Start as administrator, update check at startup, data folder. These options left the sidebar.
+- Localization layer `Core/Localization` (`L.T` / `L.F`, English text as key, embedded `fr.json`) and `{l:Tr}` for XAML.
+- 8 new tests (158 total). They read the source code: a new text without a French translation, a translation with different `{0}` placeholders or a hard-coded XAML text fails the test run.
+
+### Changed
+- Session comparison texts now use the Windows number format (11,1 % on a French system).
+
 ## 0.3.1 — 2026-12-20
 
 ### Changed

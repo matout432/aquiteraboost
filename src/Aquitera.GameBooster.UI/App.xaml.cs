@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.Windows;
 using Aquitera.GameBooster.Security;
 using Aquitera.GameBooster.UI.ViewModels;
@@ -17,7 +18,7 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) =>
         {
             _services?.Logger.Error("Unhandled UI exception", args.Exception);
-            MessageBox.Show($"An unexpected error occurred:\n{args.Exception.Message}\n\nDetails were written to the log.",
+            MessageBox.Show(L.F("An unexpected error occurred:\n{0}\n\nDetails were written to the log.", args.Exception.Message),
                 "Aquitera", MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
         };
@@ -27,11 +28,13 @@ public partial class App : Application
 
         try
         {
-            _services = AppServices.Create();
+            // --lang en|fr overrides the saved language for this run only (used by the UI snapshot tests).
+            var langIndex = Array.IndexOf(e.Args, "--lang");
+            _services = AppServices.Create(langIndex >= 0 && langIndex + 1 < e.Args.Length ? e.Args[langIndex + 1] : null);
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Aquitera could not start:\n{ex.Message}", "Aquitera", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(L.F("Aquitera could not start:\n{0}", ex.Message), "Aquitera", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
             return;
         }
@@ -63,8 +66,8 @@ public partial class App : Application
             if (t.IsCompletedSuccessfully && services.AutoRecord) services.Recorder.Start();
         }, TaskScheduler.Default);
         services.Recorder.SessionCompleted += s => services.Log(
-            $"Session saved: {s.GameName}, {Math.Round(s.Duration?.TotalMinutes ?? 0)} min" +
-            (s.Summary?.Frames is { } f ? $", {f.AverageFps:0} FPS average." : ", FPS not captured."));
+            L.F("Session saved: {0}, {1} min", s.GameName, Math.Round(s.Duration?.TotalMinutes ?? 0)) +
+            (s.Summary?.Frames is { } f ? L.F(", {0:0} FPS average.", f.AverageFps) : L.T(", FPS not captured.")));
 
         var viewModel = new MainViewModel(_services);
         var window = new MainWindow { DataContext = viewModel };
@@ -78,20 +81,20 @@ public partial class App : Application
         {
             _services.Logger.Warn("Elevated copy runs under a different account than the one that started it.");
             MessageBox.Show(window,
-                $"Aquitera is running as {Environment.UserName}, the administrator account entered in the Windows prompt, not as the account that started it.\n\n" +
-                "Optimizations, settings and gaming sessions will apply to that administrator account, not to yours. " +
-                "To optimize your own account, close Aquitera and either sign in with an administrator account or turn off \"Start as administrator\".",
-                "Different account", MessageBoxButton.OK, MessageBoxImage.Warning);
+                L.F("Aquitera is running as {0}, the administrator account entered in the Windows prompt, not as the account that started it.", Environment.UserName) + "\n\n" +
+                L.T("Optimizations, settings and gaming sessions will apply to that administrator account, not to yours.") + " " +
+                L.T("To optimize your own account, close Aquitera and either sign in with an administrator account or turn off \"Start as administrator\" in Settings."),
+                L.T("Different account"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
-        foreach (var r in recovered) _services.Log($"Recovered interrupted change {r.OptimizationId}: {r.Message}");
-        foreach (var f in corrupt) _services.Log($"WARNING: backup file failed its integrity check and was ignored: {Path.GetFileName(f)}");
+        foreach (var r in recovered) _services.Log(L.F("Recovered interrupted change {0}: {1}", r.OptimizationId, r.Message));
+        foreach (var f in corrupt) _services.Log(L.F("WARNING: backup file failed its integrity check and was ignored: {0}", Path.GetFileName(f)));
 
         if (recovered.Count > 0)
         {
             MessageBox.Show(window,
-                $"Aquitera was interrupted while applying {recovered.Count} optimization(s). The original settings were restored.\n\n" +
+                L.F("Aquitera was interrupted while applying {0} optimization(s). The original settings were restored.", recovered.Count) + "\n\n" +
                 string.Join("\n", recovered.Select(r => $"• {r.OptimizationId}: {r.Message}")),
-                "Recovery", MessageBoxButton.OK, recovered.All(r => r.Success) ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                L.T("Recovery"), MessageBoxButton.OK, recovered.All(r => r.Success) ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
     }
 

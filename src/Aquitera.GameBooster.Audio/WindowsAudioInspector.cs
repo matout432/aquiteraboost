@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
@@ -32,7 +33,7 @@ public sealed class WindowsAudioInspector : IAudioInspector
         }
         catch (COMException ex)
         {
-            warnings.Add($"Windows audio endpoints could not be read (0x{ex.HResult:X8}).");
+            warnings.Add(L.F("Windows audio endpoints could not be read (0x{0:X8}).", ex.HResult));
         }
         finally
         {
@@ -49,7 +50,7 @@ public sealed class WindowsAudioInspector : IAudioInspector
         }
         catch (Exception ex) when (ex is System.Security.SecurityException or IOException or UnauthorizedAccessException)
         {
-            warnings.Add($"Audio preferences could not be read: {ex.Message}");
+            warnings.Add(L.F("Audio preferences could not be read: {0}", ex.Message));
         }
         return new AudioSnapshot(output, comms, mono, ducking, warnings, DateTime.UtcNow);
     }
@@ -57,8 +58,8 @@ public sealed class WindowsAudioInspector : IAudioInspector
     private static AudioEndpointInfo? ReadDefault(IMMDeviceEnumerator enumerator, ERole role, List<string> warnings)
     {
         var hr = enumerator.GetDefaultAudioEndpoint(EDataFlow.Render, role, out var device);
-        if (hr == E_NOTFOUND) { warnings.Add("No audio output device is enabled."); return null; }
-        if (hr < 0 || device is null) { warnings.Add($"Default {role} output could not be read (0x{hr:X8})."); return null; }
+        if (hr == E_NOTFOUND) { warnings.Add(L.T("No audio output device is enabled.")); return null; }
+        if (hr < 0 || device is null) { warnings.Add(L.F("Default {0} output could not be read (0x{1:X8}).", role, hr)); return null; }
         try { return ReadEndpoint(device, warnings); }
         finally { Marshal.ReleaseComObject(device); }
     }
@@ -66,7 +67,7 @@ public sealed class WindowsAudioInspector : IAudioInspector
     internal static AudioEndpointInfo ReadEndpoint(IMMDevice device, List<string> warnings)
     {
         device.GetId(out var id);
-        string name = "Unknown device";
+        string name = L.T("Unknown device");
         var formFactor = EndpointFormFactor.Unknown;
         if (device.OpenPropertyStore(STGM_READ, out var store) >= 0 && store is not null)
         {
@@ -98,7 +99,7 @@ public sealed class WindowsAudioInspector : IAudioInspector
             }
             finally { Marshal.ReleaseComObject(client); }
         }
-        else warnings.Add($"Format of \"{name}\" could not be read.");
+        else warnings.Add(L.F("Format of \"{0}\" could not be read.", name));
 
         var spatial = SpatialAudioState.Unknown;
         uint? maxObjects = null;
@@ -118,7 +119,7 @@ public sealed class WindowsAudioInspector : IAudioInspector
             }
             finally { Marshal.ReleaseComObject(sac); }
         }
-        else warnings.Add($"Spatial audio state of \"{name}\" could not be read (0x{hr:X8}).");
+        else warnings.Add(L.F("Spatial audio state of \"{0}\" could not be read (0x{1:X8}).", name, hr));
 
         return new AudioEndpointInfo(id ?? "", name, formFactor, rate, channels, bits, spatial, maxObjects);
     }

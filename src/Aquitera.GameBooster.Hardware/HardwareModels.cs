@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 namespace Aquitera.GameBooster.Hardware;
 
 public sealed record CpuInfo(
@@ -55,7 +56,7 @@ public static class DiskMediaTypeExtensions
         DiskMediaType.Hdd => "HDD",
         DiskMediaType.Ssd => "SSD",
         DiskMediaType.Scm => "SCM",
-        _ => "unknown type",
+        _ => L.T("unknown type"),
     };
 }
 

@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
@@ -109,8 +110,8 @@ public sealed class MouseAccelerationChange(ISystemParameters? parameters = null
     private readonly ISystemParameters _p = parameters ?? Win32SystemParameters.Instance;
 
     public string ChangeType => TypeName;
-    public string Target => "Enhance pointer precision (mouse acceleration)";
-    public string TargetValueDisplay => "Off";
+    public string Target => L.T("Enhance pointer precision (mouse acceleration)");
+    public string TargetValueDisplay => L.T("Off");
 
     public bool IsAvailable(out string? reason) { reason = null; return true; }
 
@@ -130,7 +131,7 @@ public sealed class MouseAccelerationChange(ISystemParameters? parameters = null
     public string CurrentValueDisplay()
     {
         var v = _p.GetMouse();
-        return v[2] == 0 ? "Off" : $"On (thresholds {v[0]}/{v[1]})";
+        return v[2] == 0 ? L.T("Off") : L.F("On (thresholds {0}/{1})", v[0], v[1]);
     }
 
     public bool IsAtTarget() => _p.GetMouse()[2] == 0;
@@ -161,12 +162,12 @@ public sealed class AccessibilityHotkeyChange(AccessibilityFeature feature, ISys
 
     public string Target => Feature switch
     {
-        AccessibilityFeature.StickyKeys => "Sticky Keys shortcut (press Shift 5 times)",
-        AccessibilityFeature.FilterKeys => "Filter Keys shortcut (hold right Shift 8 seconds)",
-        _ => "Toggle Keys shortcut (hold Num Lock 5 seconds)",
+        AccessibilityFeature.StickyKeys => L.T("Sticky Keys shortcut (press Shift 5 times)"),
+        AccessibilityFeature.FilterKeys => L.T("Filter Keys shortcut (hold right Shift 8 seconds)"),
+        _ => L.T("Toggle Keys shortcut (hold Num Lock 5 seconds)"),
     };
 
-    public string TargetValueDisplay => "Shortcut off";
+    public string TargetValueDisplay => L.T("Shortcut off");
 
     public bool IsAvailable(out string? reason) { reason = null; return true; }
 
@@ -181,7 +182,7 @@ public sealed class AccessibilityHotkeyChange(AccessibilityFeature feature, ISys
     };
 
     public string CurrentValueDisplay() =>
-        (_p.GetAccessibilityFlags(Feature) & HotkeyActive) != 0 ? "Shortcut on" : "Shortcut off";
+        (_p.GetAccessibilityFlags(Feature) & HotkeyActive) != 0 ? L.T("Shortcut on") : L.T("Shortcut off");
 
     public bool IsAtTarget() => (_p.GetAccessibilityFlags(Feature) & HotkeyActive) == 0;
 

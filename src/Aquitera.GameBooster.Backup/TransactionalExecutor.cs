@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using Aquitera.GameBooster.Core.History;
 using Aquitera.GameBooster.Core.Optimization;
 
@@ -32,7 +33,7 @@ public sealed class TransactionalExecutor(
         foreach (var c in opt.Changes)
         {
             try { if (c.IsAtTarget()) atTarget++; }
-            catch (Exception ex) { reason = $"Cannot read {c.Target}: {ex.Message}"; return OptimizationState.Unavailable; }
+            catch (Exception ex) { reason = L.F("Cannot read {0}: {1}", c.Target, ex.Message); return OptimizationState.Unavailable; }
         }
         return atTarget == 0 ? OptimizationState.NotApplied
              : atTarget == opt.Changes.Count ? OptimizationState.Applied
@@ -44,13 +45,13 @@ public sealed class TransactionalExecutor(
         lock (_gate)
         {
             if (opt.RequiresAdmin && !isElevated())
-                return new(false, opt.Id, null, "Administrator rights are required. Restart Aquitera as administrator to apply this optimization. Nothing was changed.");
+                return new(false, opt.Id, null, L.T("Administrator rights are required. Restart Aquitera as administrator to apply this optimization. Nothing was changed."));
 
             var state = Evaluate(opt, out var reason);
             if (state == OptimizationState.Unavailable)
-                return new(false, opt.Id, null, $"Unavailable on this PC: {reason} Nothing was changed.");
+                return new(false, opt.Id, null, L.F("Unavailable on this PC: {0} Nothing was changed.", reason));
             if (state == OptimizationState.Applied)
-                return new(true, opt.Id, null, "Already at the recommended configuration. Nothing was changed.");
+                return new(true, opt.Id, null, L.T("Already at the recommended configuration. Nothing was changed."));
 
             var journal = new ChangeJournal
             {
@@ -66,7 +67,7 @@ public sealed class TransactionalExecutor(
             }
             catch (Exception ex)
             {
-                return new(false, opt.Id, null, $"Could not back up the current settings ({ex.Message}). Nothing was changed.");
+                return new(false, opt.Id, null, L.F("Could not back up the current settings ({0}). Nothing was changed.", ex.Message));
             }
 
             try
@@ -84,8 +85,8 @@ public sealed class TransactionalExecutor(
                 store.Save(journal);
                 Record(journal, errors.Count == 0 ? HistoryAction.ApplyFailedRolledBack : HistoryAction.ApplyFailedRollbackIncomplete, journal.Error);
                 return new(false, opt.Id, journal.Id, errors.Count == 0
-                    ? $"Failed and fully rolled back: {ex.Message}"
-                    : $"Failed, and the rollback was incomplete: {journal.Error}. Use Backup & Restore to retry.");
+                    ? L.F("Failed and fully rolled back: {0}", ex.Message)
+                    : L.F("Failed, and the rollback was incomplete: {0}. Use Backup & Restore to retry.", journal.Error));
             }
 
             journal.Status = JournalStatus.Applied;
@@ -93,8 +94,8 @@ public sealed class TransactionalExecutor(
             var details = string.Join("; ", opt.Changes.Select(c => $"{c.Target} = {c.TargetValueDisplay}"));
             Record(journal, HistoryAction.Applied, details);
             return new(true, opt.Id, journal.Id, opt.RequiresRestart
-                ? "Applied and verified. Restart Windows for it to take effect."
-                : "Applied and verified.");
+                ? L.T("Applied and verified. Restart Windows for it to take effect.")
+                : L.T("Applied and verified."));
         }
     }
 
@@ -103,19 +104,19 @@ public sealed class TransactionalExecutor(
         lock (_gate)
         {
             var journal = store.Load(journalId);
-            if (journal is null) return new(false, "", journalId, "Backup not found.");
+            if (journal is null) return new(false, "", journalId, L.T("Backup not found."));
             if (journal.Status is not (JournalStatus.Applied or JournalStatus.RestoreFailed))
-                return new(false, journal.OptimizationId, journalId, $"Nothing to restore (status: {journal.Status}).");
+                return new(false, journal.OptimizationId, journalId, L.F("Nothing to restore (status: {0}).", journal.Status));
 
             var errors = RestoreAll(journal);
             journal.Status = errors.Count == 0 ? JournalStatus.Restored : JournalStatus.RestoreFailed;
             journal.Error = errors.Count == 0 ? null : string.Join("; ", errors);
             store.Save(journal);
             Record(journal, errors.Count == 0 ? HistoryAction.Restored : HistoryAction.RestoreFailed,
-                errors.Count == 0 ? "Original values restored and verified." : journal.Error!);
+                errors.Count == 0 ? L.T("Original values restored and verified.") : journal.Error!);
             return errors.Count == 0
-                ? new(true, journal.OptimizationId, journalId, "Original settings restored and verified.")
-                : new(false, journal.OptimizationId, journalId, $"Restore incomplete: {journal.Error}");
+                ? new(true, journal.OptimizationId, journalId, L.T("Original settings restored and verified."))
+                : new(false, journal.OptimizationId, journalId, L.F("Restore incomplete: {0}", journal.Error));
         }
     }
 
@@ -136,7 +137,7 @@ public sealed class TransactionalExecutor(
             {
                 var errors = RestoreAll(journal);
                 journal.Status = errors.Count == 0 ? JournalStatus.RolledBack : JournalStatus.RestoreFailed;
-                journal.Error = errors.Count == 0 ? "Interrupted; rolled back at startup." : string.Join("; ", errors);
+                journal.Error = errors.Count == 0 ? L.T("Interrupted; rolled back at startup.") : string.Join("; ", errors);
                 store.Save(journal);
                 Record(journal, HistoryAction.RecoveredInterrupted, journal.Error);
                 results.Add(new(errors.Count == 0, journal.OptimizationId, journal.Id, journal.Error));

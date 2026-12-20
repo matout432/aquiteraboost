@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.Diagnostics;
 using Aquitera.GameBooster.Benchmark;
 using Aquitera.GameBooster.Core.Logging;
@@ -225,7 +226,7 @@ public class SessionComparisonTests
         Assert.Equal(11.11, avg.DeltaPercent!.Value, 2);
         Assert.Equal(DeltaVerdict.Informational, c.Metrics.Single(m => m.Name == "Average GPU load").Verdict);
         Assert.Equal(new[] { "x" }, c.OptimizationsAdded);
-        Assert.StartsWith("Measured: Average FPS improved by 11.1%", c.Summary);
+        Assert.StartsWith($"Measured: Average FPS improved by {11.1.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture)}%", c.Summary);
     }
 
     [Fact]

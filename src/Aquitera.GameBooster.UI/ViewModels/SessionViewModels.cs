@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Aquitera.GameBooster.Benchmark;
+using Aquitera.GameBooster.Core.Localization;
 using Aquitera.GameBooster.Core.Sessions;
 using Aquitera.GameBooster.Engine;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -22,6 +23,15 @@ public static class SessionFmt
         : d.TotalHours >= 1 ? $"{(int)d.TotalHours} h {d.Minutes:00} min"
         : d.TotalMinutes >= 1 ? $"{(int)d.TotalMinutes} min {d.Seconds:00} s"
         : $"{d.Seconds} s";
+
+    /// <summary>Session status as shown; stored statuses stay English in the database.</summary>
+    public static string Status(string status) => status switch
+    {
+        SessionStatus.Completed => L.T("Completed"),
+        SessionStatus.Recording => L.T("Recording"),
+        SessionStatus.Interrupted => L.T("Interrupted"),
+        _ => status,
+    };
 
     public static Brush Frozen(string hex)
     {
@@ -41,9 +51,9 @@ public sealed class SessionRow(GamingSession session) : ObservableObject
     public string Game => Session.GameName;
     public string Started => Session.StartedUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
     public string Duration => SessionFmt.Duration(Session.Duration);
-    public string AverageFps => Session.Summary?.Frames is { } f ? $"{SessionFmt.Fps(f.AverageFps)} FPS" : "FPS not captured";
-    public string Lows => Session.Summary?.Frames is { } f ? $"1% low {SessionFmt.Fps(f.Low1PercentFps)} · 0.1% low {SessionFmt.Fps(f.Low01PercentFps)}" : "";
-    public string StatusText => Session.Status == SessionStatus.Completed ? "" : Session.Status;
+    public string AverageFps => Session.Summary?.Frames is { } f ? $"{SessionFmt.Fps(f.AverageFps)} FPS" : L.T("FPS not captured");
+    public string Lows => Session.Summary?.Frames is { } f ? L.F("1% low {0} · 0.1% low {1}", SessionFmt.Fps(f.Low1PercentFps), SessionFmt.Fps(f.Low01PercentFps)) : "";
+    public string StatusText => Session.Status == SessionStatus.Completed ? "" : SessionFmt.Status(Session.Status);
     public bool IsChecked { get => _isChecked; set => SetProperty(ref _isChecked, value); }
 }
 
@@ -76,7 +86,7 @@ public sealed class SessionsViewModel : PageViewModel
         RefreshCommand = new AsyncRelayCommand(LoadAsync);
     }
 
-    public override string Title => "Sessions & FPS";
+    public override string Title => L.T("Sessions & FPS");
     public override string Glyph => "\uE9D9";
 
     public ObservableCollection<SessionRow> Rows { get; } = [];
@@ -93,7 +103,7 @@ public sealed class SessionsViewModel : PageViewModel
         set
         {
             _s.AutoRecord = value;
-            _s.Log(value ? "Automatic session recording turned on." : "Automatic session recording turned off.");
+            _s.Log(value ? L.T("Automatic session recording turned on.") : L.T("Automatic session recording turned off."));
             OnPropertyChanged();
             UpdateRecorder();
         }
@@ -148,16 +158,16 @@ public sealed class SessionsViewModel : PageViewModel
         var st = _s.Recorder.Status;
         if (st.GameName is null)
         {
-            RecorderTitle = st.Watching ? "Waiting for a game" : "Automatic recording is off";
+            RecorderTitle = st.Watching ? L.T("Waiting for a game") : L.T("Automatic recording is off");
             RecorderDetail = st.Watching
-                ? "A session starts by itself when a game from your library is launched, and is saved when it closes."
-                : "Turn it on to record FPS and system load each time you play.";
+                ? L.T("A session starts by itself when a game from your library is launched, and is saved when it closes.")
+                : L.T("Turn it on to record FPS and system load each time you play.");
             LiveFps = "";
             return;
         }
-        RecorderTitle = $"Recording: {st.GameName}";
+        RecorderTitle = L.F("Recording: {0}", st.GameName);
         var elapsed = st.StartedUtc is DateTime t ? SessionFmt.Duration(DateTime.UtcNow - t) : "";
-        RecorderDetail = $"{elapsed} · {st.FrameCapture}{(st.FramesCaptured > 0 ? $" {st.FramesCaptured:N0} frames so far." : "")}";
+        RecorderDetail = $"{elapsed} · {st.FrameCapture}{(st.FramesCaptured > 0 ? " " + L.F("{0:N0} frames so far.", st.FramesCaptured) : "")}";
         LiveFps = st.LiveFps is double f ? $"{f:0} FPS" : "";
     }
 
@@ -194,31 +204,32 @@ public sealed class SessionsViewModel : PageViewModel
         var s = row.Session;
         var rows = new List<KeyValueRow>
         {
-            new("Game", s.GameName),
-            new("Played", $"{row.Started} · {row.Duration}{(s.Status != SessionStatus.Completed ? $" · {s.Status}" : "")}"),
+            new(L.T("Game"), s.GameName),
+            new(L.T("Played"), $"{row.Started} · {row.Duration}{(s.Status != SessionStatus.Completed ? $" · {SessionFmt.Status(s.Status)}" : "")}"),
         };
         var f = s.Summary?.Frames;
         if (f is not null)
         {
-            rows.Add(new("Average FPS", $"{SessionFmt.Fps(f.AverageFps)} ({f.FrameCount:N0} frames over {f.DurationSeconds:0} s)"));
-            rows.Add(new("1% low", f.Low1PercentFps is null ? "needs at least 100 frames" : $"{SessionFmt.Fps(f.Low1PercentFps)} FPS (99th percentile frame time {SessionFmt.Ms(f.P99FrameTimeMs)})"));
-            rows.Add(new("0.1% low", f.Low01PercentFps is null ? "needs at least 1,000 frames" : $"{SessionFmt.Fps(f.Low01PercentFps)} FPS (99.9th percentile {SessionFmt.Ms(f.P999FrameTimeMs)})"));
-            rows.Add(new("Frame time", $"median {SessionFmt.Ms(f.MedianFrameTimeMs)} · 95th percentile {SessionFmt.Ms(f.P95FrameTimeMs)} · worst {SessionFmt.Ms(f.MaxFrameTimeMs)}"));
-            rows.Add(new("Stability", $"{f.StutterCount} stutter(s) ({f.StuttersPerMinute:0.0}/min) · frame time variation {f.FrameTimeVariation * 100:0.0}%"));
+            rows.Add(new(L.T("Average FPS"), L.F("{0} ({1:N0} frames over {2:0} s)", SessionFmt.Fps(f.AverageFps), f.FrameCount, f.DurationSeconds)));
+            rows.Add(new(L.T("1% low"), f.Low1PercentFps is null ? L.T("needs at least 100 frames") : L.F("{0} FPS (99th percentile frame time {1})", SessionFmt.Fps(f.Low1PercentFps), SessionFmt.Ms(f.P99FrameTimeMs))));
+            rows.Add(new(L.T("0.1% low"), f.Low01PercentFps is null ? L.T("needs at least 1,000 frames") : L.F("{0} FPS (99.9th percentile {1})", SessionFmt.Fps(f.Low01PercentFps), SessionFmt.Ms(f.P999FrameTimeMs))));
+            rows.Add(new(L.T("Frame time"), L.F("median {0} · 95th percentile {1} · worst {2}", SessionFmt.Ms(f.MedianFrameTimeMs), SessionFmt.Ms(f.P95FrameTimeMs), SessionFmt.Ms(f.MaxFrameTimeMs))));
+            rows.Add(new(L.T("Stability"), L.F("{0} stutter(s) ({1:0.0}/min) · frame time variation {2:0.0}%", f.StutterCount, f.StuttersPerMinute, f.FrameTimeVariation * 100)));
         }
-        rows.Add(new("Frame capture", s.Summary?.FrameCaptureStatus ?? "Session not finished."));
+        rows.Add(new(L.T("Frame capture"), s.Summary?.FrameCaptureStatus ?? L.T("Session not finished.")));
         if (s.Summary?.System is { } sys)
         {
-            rows.Add(new("CPU load", $"average {SessionFmt.Pct(sys.AverageCpuPercent)} · peak {SessionFmt.Pct(sys.MaxCpuPercent)}"));
-            rows.Add(new("GPU load", $"average {SessionFmt.Pct(sys.AverageGpuPercent)} · peak {SessionFmt.Pct(sys.MaxGpuPercent)} (busiest engine)"));
-            if (sys.AverageMemoryUsedBytes is long m) rows.Add(new("RAM in use", $"average {Fmt.Bytes(m)} (whole system)"));
-            if (sys.MaxVramUsedBytes is long v) rows.Add(new("VRAM in use", $"peak {Fmt.Bytes(v)} (dedicated, all applications)"));
+            rows.Add(new(L.T("CPU load"), L.F("average {0} · peak {1}", SessionFmt.Pct(sys.AverageCpuPercent), SessionFmt.Pct(sys.MaxCpuPercent))));
+            rows.Add(new(L.T("GPU load"), L.F("average {0} · peak {1} (busiest engine)", SessionFmt.Pct(sys.AverageGpuPercent), SessionFmt.Pct(sys.MaxGpuPercent))));
+            if (sys.AverageMemoryUsedBytes is long m) rows.Add(new(L.T("RAM in use"), L.F("average {0} (whole system)", Fmt.Bytes(m))));
+            if (sys.MaxVramUsedBytes is long v) rows.Add(new(L.T("VRAM in use"), L.F("peak {0} (dedicated, all applications)", Fmt.Bytes(v))));
         }
         if (s.Conditions is { } c)
-            rows.Add(new("Conditions", $"{c.GpuName} · driver {c.GpuDriver} · {c.DesktopResolutionX}×{c.DesktopResolutionY} @ {c.DesktopRefreshHz} Hz desktop · power plan {c.PowerPlan}"));
-        rows.Add(new("Optimizations in place", s.ActiveOptimizations.Count > 0
+            rows.Add(new(L.T("Conditions"), L.F("{0} · driver {1} · {2}×{3} @ {4} Hz desktop · power plan {5}",
+                c.GpuName, c.GpuDriver, c.DesktopResolutionX, c.DesktopResolutionY, c.DesktopRefreshHz, c.PowerPlan)));
+        rows.Add(new(L.T("Optimizations in place"), s.ActiveOptimizations.Count > 0
             ? string.Join(", ", s.ActiveOptimizations.Select(id => _s.Catalog.FirstOrDefault(d => d.Id == id)?.Title ?? id))
-            : "none from the Aquitera catalog"));
+            : L.T("none from the Aquitera catalog")));
         Details = rows;
 
         var samples = await Task.Run(() => _s.Sessions.GetSamples(s.Id));
@@ -226,7 +237,7 @@ public sealed class SessionsViewModel : PageViewModel
         var hasFps = samples.Any(x => x.Fps is not null);
         var values = samples.Select(x => hasFps ? x.Fps : x.CpuPercent).ToList();
         var measured = values.OfType<double>().ToList();
-        if (measured.Count < 2) { ChartPoints = []; ChartTitle = "Not enough samples for a chart."; ChartScale = ""; return; }
+        if (measured.Count < 2) { ChartPoints = []; ChartTitle = L.T("Not enough samples for a chart."); ChartScale = ""; return; }
 
         var max = hasFps ? Math.Max(10, measured.Max() * 1.1) : 100;
         var points = new PointCollection();
@@ -235,8 +246,8 @@ public sealed class SessionsViewModel : PageViewModel
                 points.Add(new Point(i * ChartWidth / (values.Count - 1), ChartHeight - v / max * ChartHeight));
         points.Freeze();
         ChartPoints = points;
-        ChartTitle = hasFps ? "FPS, one point per second" : "CPU load, one point per second (no FPS data in this session)";
-        ChartScale = hasFps ? $"top of chart = {max:0} FPS" : "top of chart = 100%";
+        ChartTitle = hasFps ? L.T("FPS, one point per second") : L.T("CPU load, one point per second (no FPS data in this session)");
+        ChartScale = hasFps ? L.F("top of chart = {0:0} FPS", max) : L.T("top of chart = 100%");
     }
 
     private void Compare()
@@ -251,22 +262,22 @@ public sealed class SessionsViewModel : PageViewModel
             m.Verdict switch { DeltaVerdict.Better => SessionFmt.Ok, DeltaVerdict.Worse => SessionFmt.Warn, DeltaVerdict.Informational => SessionFmt.Text, _ => SessionFmt.Muted })).ToList();
 
         var notes = new List<string>(c.ConditionWarnings);
-        if (c.OptimizationsAdded.Count > 0) notes.Insert(0, $"Applied between the two sessions: {string.Join(", ", c.OptimizationsAdded)}.");
-        if (c.OptimizationsRemoved.Count > 0) notes.Insert(0, $"Removed between the two sessions: {string.Join(", ", c.OptimizationsRemoved)}.");
+        if (c.OptimizationsAdded.Count > 0) notes.Insert(0, L.F("Applied between the two sessions: {0}.", string.Join(", ", c.OptimizationsAdded)));
+        if (c.OptimizationsRemoved.Count > 0) notes.Insert(0, L.F("Removed between the two sessions: {0}.", string.Join(", ", c.OptimizationsRemoved)));
         ComparisonWarnings = notes;
         ComparisonSummary = $"{c.Before.GameName}, {c.Before.StartedUtc.ToLocalTime():g} → {c.After.StartedUtc.ToLocalTime():g}. {c.Summary} " +
-                            $"Changes under {SessionComparer.NoiseThresholdPercent:0}% are treated as normal run-to-run variation.";
+                            L.F("Changes under {0:0}% are treated as normal run-to-run variation.", SessionComparer.NoiseThresholdPercent);
     }
 
     private void Delete()
     {
         if (Selected is not { } row) return;
         var ok = MessageBox.Show(Application.Current.MainWindow,
-            $"Delete the {row.Game} session of {row.Started} and its samples? This cannot be undone.",
-            "Delete session", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+            L.F("Delete the {0} session of {1} and its samples? This cannot be undone.", row.Game, row.Started),
+            L.T("Delete session"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
         if (!ok) return;
         _s.Sessions.Delete(row.Session.Id);
-        _s.Log($"Deleted session {row.Session.Id} ({row.Game}).");
+        _s.Log(L.F("Deleted session {0} ({1}).", row.Session.Id, row.Game));
         _ = LoadAsync();
     }
 }

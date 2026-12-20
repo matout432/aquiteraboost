@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
@@ -15,10 +16,10 @@ public sealed class UpdateDownloader(HttpClient http, string downloadDirectory)
 {
     public async Task<DownloadResult> DownloadAsync(ReleaseInfo release, IProgress<double>? progress = null, CancellationToken ct = default)
     {
-        if (release.Installer is not { } asset) return new(false, null, "This release has no Windows installer attached.");
+        if (release.Installer is not { } asset) return new(false, null, L.T("This release has no Windows installer attached."));
         if (asset.Sha256 is not { Length: 64 } expected)
-            return new(false, null, "GitHub did not publish a SHA-256 for this installer, so the download cannot be verified. Download it from the release page instead.");
-        if (!GitHubUpdateChecker.IsGitHub(asset.DownloadUrl)) return new(false, null, "The installer is not hosted on github.com; refused.");
+            return new(false, null, L.T("GitHub did not publish a SHA-256 for this installer, so the download cannot be verified. Download it from the release page instead."));
+        if (!GitHubUpdateChecker.IsGitHub(asset.DownloadUrl)) return new(false, null, L.T("The installer is not hosted on github.com; refused."));
 
         Directory.CreateDirectory(downloadDirectory);
         var final = Path.Combine(downloadDirectory, asset.Name);
@@ -30,9 +31,9 @@ public sealed class UpdateDownloader(HttpClient http, string downloadDirectory)
             using (var response = await http.GetAsync(asset.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false))
             {
                 if (!response.IsSuccessStatusCode)
-                    return new(false, null, $"Download failed: GitHub answered {(int)response.StatusCode} {response.ReasonPhrase}.");
+                    return new(false, null, L.F("Download failed: GitHub answered {0} {1}.", (int)response.StatusCode, response.ReasonPhrase));
                 if (response.RequestMessage?.RequestUri is { } finalUri && finalUri.Scheme != Uri.UriSchemeHttps)
-                    return new(false, null, "The download was redirected to a non-HTTPS address; refused.");
+                    return new(false, null, L.T("The download was redirected to a non-HTTPS address; refused."));
 
                 // The file must be closed before a rejected download can be deleted.
                 var failure = await CopyAndHashAsync(response, partial, asset, expected, progress, ct).ConfigureAwait(false);
@@ -44,7 +45,7 @@ public sealed class UpdateDownloader(HttpClient http, string downloadDirectory)
 
             TryDelete(final);
             File.Move(partial, final);
-            return new(true, final, $"Downloaded and verified: SHA-256 matches GitHub's, {check.Message}");
+            return new(true, final, L.F("Downloaded and verified: SHA-256 matches GitHub's, {0}", check.Message));
         }
         catch (OperationCanceledException)
         {
@@ -54,7 +55,7 @@ public sealed class UpdateDownloader(HttpClient http, string downloadDirectory)
         catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException)
         {
             TryDelete(partial);
-            return new(false, null, $"Download failed: {ex.Message}");
+            return new(false, null, L.F("Download failed: {0}", ex.Message));
         }
     }
 
@@ -70,16 +71,16 @@ public sealed class UpdateDownloader(HttpClient http, string downloadDirectory)
         while ((read = await source.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
         {
             total += read;
-            if (asset.Size > 0 && total > asset.Size) return "The download is larger than the published size; refused.";
+            if (asset.Size > 0 && total > asset.Size) return L.T("The download is larger than the published size; refused.");
             sha.AppendData(buffer, 0, read);
             await target.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
             if (asset.Size > 0) progress?.Report((double)total / asset.Size);
         }
-        if (asset.Size > 0 && total != asset.Size) return $"Incomplete download ({total:N0} of {asset.Size:N0} bytes).";
+        if (asset.Size > 0 && total != asset.Size) return L.F("Incomplete download ({0:N0} of {1:N0} bytes).", total, asset.Size);
         var actual = Convert.ToHexString(sha.GetHashAndReset());
         return string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase)
             ? null
-            : $"SHA-256 mismatch: the file is not the one GitHub published (expected {expected[..12]}…, got {actual[..12]}…).";
+            : L.F("SHA-256 mismatch: the file is not the one GitHub published (expected {0}…, got {1}…).", expected[..12], actual[..12]);
     }
 
     private static DownloadResult Reject(string path, string message)
@@ -107,7 +108,7 @@ public static class MsiPackageInspector
         try { props = ReadProperties(path, "ProductName", "UpgradeCode", "ProductVersion"); }
         catch (Exception ex) when (ex is InvalidDataException or IOException)
         {
-            return new(false, $"Not a valid Windows Installer package: {ex.Message}");
+            return new(false, L.F("Not a valid Windows Installer package: {0}", ex.Message));
         }
 
         props.TryGetValue("ProductName", out var name);
@@ -116,12 +117,12 @@ public static class MsiPackageInspector
         Version.TryParse(ver, out var version);
 
         if (!string.Equals(name, UpdateSource.ProductName, StringComparison.Ordinal))
-            return new(false, $"The package is \"{name}\", not {UpdateSource.ProductName}; refused.", name, code, version);
+            return new(false, L.F("The package is \"{0}\", not {1}; refused.", name, UpdateSource.ProductName), name, code, version);
         if (!string.Equals(code, UpdateSource.UpgradeCode, StringComparison.OrdinalIgnoreCase))
-            return new(false, "The package's upgrade code is not Aquitera's; refused.", name, code, version);
+            return new(false, L.T("The package's upgrade code is not Aquitera's; refused."), name, code, version);
         if (version is null || new Version(version.Major, version.Minor, Math.Max(version.Build, 0)) != expectedVersion)
-            return new(false, $"The package is version {ver}, not {expectedVersion.ToString(3)}; refused.", name, code, version);
-        return new(true, $"package is {name} {version.ToString(3)}.", name, code, version);
+            return new(false, L.F("The package is version {0}, not {1}; refused.", ver, expectedVersion.ToString(3)), name, code, version);
+        return new(true, L.F("package is {0} {1}.", name, version.ToString(3)), name, code, version);
     }
 
     public static IReadOnlyDictionary<string, string> ReadProperties(string path, params string[] names)

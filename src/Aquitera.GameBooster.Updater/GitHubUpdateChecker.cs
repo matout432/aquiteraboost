@@ -1,3 +1,4 @@
+using Aquitera.GameBooster.Core.Localization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -65,20 +66,20 @@ public sealed partial class GitHubUpdateChecker(HttpClient http)
         {
             using var response = await http.GetAsync(UpdateSource.LatestReleaseApi, ct).ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.NotFound)
-                return UpdateCheckResult.Fail("No release has been published yet.");
+                return UpdateCheckResult.Fail(L.T("No release has been published yet."));
             if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
                 return UpdateCheckResult.Fail("GitHub limits anonymous update checks to 60 per hour; try again later.");
             if (!response.IsSuccessStatusCode)
-                return UpdateCheckResult.Fail($"GitHub answered {(int)response.StatusCode} {response.ReasonPhrase}.");
+                return UpdateCheckResult.Fail(L.F("GitHub answered {0} {1}.", (int)response.StatusCode, response.ReasonPhrase));
             json = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            return UpdateCheckResult.Fail("GitHub did not answer within 10 seconds.");
+            return UpdateCheckResult.Fail(L.T("GitHub did not answer within 10 seconds."));
         }
         catch (HttpRequestException ex)
         {
-            return UpdateCheckResult.Fail($"Could not reach GitHub ({ex.Message}).");
+            return UpdateCheckResult.Fail(L.F("Could not reach GitHub ({0}).", ex.Message));
         }
 
         ReleaseInfo release;
@@ -92,8 +93,8 @@ public sealed partial class GitHubUpdateChecker(HttpClient http)
     {
         var cur = Normalize(current);
         return release.Version > cur
-            ? new UpdateCheckResult(UpdateStatus.Available, release, $"Version {release.Version.ToString(3)} is available (you have {cur.ToString(3)}).")
-            : new UpdateCheckResult(UpdateStatus.UpToDate, release, $"Up to date ({cur.ToString(3)}; latest release {release.Version.ToString(3)}).");
+            ? new UpdateCheckResult(UpdateStatus.Available, release, L.F("Version {0} is available (you have {1}).", release.Version.ToString(3), cur.ToString(3)))
+            : new UpdateCheckResult(UpdateStatus.UpToDate, release, L.F("Up to date ({0}; latest release {1}).", cur.ToString(3), release.Version.ToString(3)));
     }
 
     /// <summary>Parses a GitHub release object. Throws <see cref="FormatException"/> when it is not a usable release.</summary>
