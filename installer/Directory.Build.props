@@ -1,0 +1,11 @@
+<Project>
+  <!--
+    Stops inheritance of the repository's Directory.Build.props (C# settings that do not apply to WiX)
+    and keeps intermediate files out of the deep checkout path (MAX_PATH, see README).
+  -->
+  <PropertyGroup>
+    <AquiteraInstallerBuildRoot>$([System.IO.Path]::Combine($([System.IO.Path]::GetTempPath()), 'aquitera-build', 'installer'))</AquiteraInstallerBuildRoot>
+    <BaseIntermediateOutputPath>$(AquiteraInstallerBuildRoot)\obj\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(AquiteraInstallerBuildRoot)\bin\</BaseOutputPath>
+  </PropertyGroup>
+</Project>

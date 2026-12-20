@@ -1,0 +1,20 @@
+<!--
+  WiX Toolset 5.0.2 (MS-RL licence). WiX 6+ requires the Open Source Maintenance Fee for commercial use;
+  upgrade deliberately if that is acceptable.
+  Build with ..\build-installer.ps1, which publishes the app first and passes ProductVersion / AppPublishDir.
+-->
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">0.0.0</ProductVersion>
+    <AppPublishDir Condition="'$(AppPublishDir)' == ''">$([System.IO.Path]::GetTempPath())aquitera-build\publish-win-x64\</AppPublishDir>
+    <OutputName>AquiteraGameBoosterUltimate-$(ProductVersion)-x64</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <!-- ICE60: some .NET runtime files carry a version but no language. Harmless for file versioning; all other ICEs run. -->
+    <SuppressIces>ICE60</SuppressIces>
+    <DefineConstants>ProductVersion=$(ProductVersion);AppPublishDir=$(AppPublishDir);AssetsDir=$(MSBuildThisFileDirectory)Assets\;IconPath=$(MSBuildThisFileDirectory)..\src\Aquitera.GameBooster.UI\Assets\aquitera.ico</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+    <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>

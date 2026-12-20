@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="10.0.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Aquitera.GameBooster.Core\Aquitera.GameBooster.Core.csproj" />
+    <ProjectReference Include="..\Aquitera.GameBooster.Security\Aquitera.GameBooster.Security.csproj" />
+  </ItemGroup>
+</Project>

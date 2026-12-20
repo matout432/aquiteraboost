@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Aquitera Game Booster Ultimate - x64 MSI.
+  * Per-machine install into Program Files\Aquitera\Game Booster Ultimate (UAC prompt at install).
+  * Self-contained .NET 10 app: no runtime prerequisite.
+  * Major upgrades replace older versions in place. User data (%LOCALAPPDATA%\Aquitera\GameBooster:
+    database, optimization backups, logs, tools) is never touched by install, upgrade or uninstall, so
+    settings survive updates and backups stay restorable after a reinstall.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <!-- UpgradeCode identifies the product across versions. Never change it. -->
+  <Package Name="Aquitera Game Booster Ultimate"
+           Manufacturer="Aquitera"
+           Version="$(ProductVersion)"
+           UpgradeCode="60477342-401D-463B-AA5B-7E54B2EC755A"
+           Scope="perMachine"
+           Compressed="yes"
+           InstallerVersion="500">
+
+    <SummaryInformation Description="Aquitera Game Booster Ultimate $(ProductVersion) installer" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed. Uninstall it first if you really want this older version." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Prerequisite: Windows 10 version 1809 (build 17763) or later. -->
+    <Property Id="AQ_WINBUILD">
+      <RegistrySearch Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" Bitness="always64" />
+    </Property>
+    <Launch Condition="Installed OR (AQ_WINBUILD &gt;= 17763)"
+            Message="Aquitera Game Booster Ultimate requires Windows 10 version 1809 or later, or Windows 11 (64-bit)." />
+
+    <!-- Add/Remove Programs entry -->
+    <!-- The icon is taken from the exe (it embeds aquitera.ico): ICE50 requires an .exe icon for advertised shortcuts. -->
+    <Icon Id="AquiteraIcon.exe" SourceFile="$(AppPublishDir)AquiteraGameBooster.exe" />
+    <Property Id="ARPPRODUCTICON" Value="AquiteraIcon.exe" />
+    <!-- ARPNOMODIFY is set by WixUI_InstallDir. -->
+    <Property Id="ARPCOMMENTS" Value="Gaming performance monitoring and reversible Windows optimizations." />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="CompanyFolder" Name="Aquitera">
+        <Directory Id="INSTALLFOLDER" Name="Game Booster Ultimate" />
+      </Directory>
+    </StandardDirectory>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <!-- Main executable, with the Start menu shortcut. -->
+      <Component Id="MainExecutable">
+        <File Id="MainExe" Source="$(AppPublishDir)AquiteraGameBooster.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut"
+                    Directory="ProgramMenuFolder"
+                    Name="Aquitera Game Booster Ultimate"
+                    Description="Gaming performance monitoring and reversible optimizations"
+                    WorkingDirectory="INSTALLFOLDER"
+                    Icon="AquiteraIcon.exe"
+                    Advertise="yes" />
+        </File>
+      </Component>
+
+      <!-- Everything else the self-contained publish produced (runtime, libraries, native SQLite). -->
+      <Files Include="$(AppPublishDir)**">
+        <Exclude Files="$(AppPublishDir)AquiteraGameBooster.exe" />
+        <Exclude Files="$(AppPublishDir)**\*.pdb" />
+      </Files>
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="Aquitera Game Booster Ultimate" AllowAbsent="no">
+      <ComponentGroupRef Id="AppFiles" />
+    </Feature>
+
+    <!-- UI: welcome -> install folder -> install -> finish (optional launch). No licence page:
+         a EULA must be added (WixUILicenseRtf) before commercial distribution. -->
+    <WixVariable Id="WixUIBannerBmp" Value="$(AssetsDir)banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(AssetsDir)dialog.bmp" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch Aquitera Game Booster Ultimate" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+
+    <!-- Launches the app as the logged-on user (not elevated) when the finish checkbox is ticked. -->
+    <Property Id="WixShellExecTarget" Value="[#MainExe]" />
+    <CustomAction Id="LaunchApplication" DllEntry="WixShellExec" Impersonate="yes" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" />
+
+    <UI>
+      <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApplication"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+  </Package>
+</Wix>

@@ -1,0 +1,21 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Company>Aquitera</Company>
+    <Product>Aquitera Game Booster Ultimate</Product>
+    <Version>0.2.0</Version>
+  </PropertyGroup>
+
+  <!-- Deep checkout folders push obj\ paths past MAX_PATH (260). Build into a short folder instead. -->
+  <PropertyGroup Condition="$(MSBuildThisFileDirectory.Length) &gt; 100">
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(TEMP)\aquitera-build</ArtifactsPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="$(MSBuildThisFileDirectory.Length) &lt;= 100">
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+  </PropertyGroup>
+</Project>

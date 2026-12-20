@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Aquitera.GameBooster.Core\Aquitera.GameBooster.Core.csproj" />
+    <ProjectReference Include="..\Aquitera.GameBooster.Monitoring\Aquitera.GameBooster.Monitoring.csproj" />
+    <ProjectReference Include="..\Aquitera.GameBooster.Games\Aquitera.GameBooster.Games.csproj" />
+    <ProjectReference Include="..\Aquitera.GameBooster.Database\Aquitera.GameBooster.Database.csproj" />
+    <ProjectReference Include="..\Aquitera.GameBooster.Hardware\Aquitera.GameBooster.Hardware.csproj" />
+  </ItemGroup>
+</Project>

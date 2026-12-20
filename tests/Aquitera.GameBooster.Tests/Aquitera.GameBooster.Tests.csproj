@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.*" />
+    <PackageReference Include="xunit" Version="2.9.*" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Aquitera.GameBooster.Core\Aquitera.GameBooster.Core.csproj" />
+    <ProjectReference Include="..\..\src\Aquitera.GameBooster.Hardware\Aquitera.GameBooster.Hardware.csproj" />
+    <ProjectReference Include="..\..\src\Aquitera.GameBooster.Monitoring\Aquitera.GameBooster.Monitoring.csproj" />
+    <ProjectReference Include="..\..\src\Aquitera.GameBooster.Games\Aquitera.GameBooster.Games.csproj" />
+    <ProjectReference Include="..\..\src\Aquitera.GameBooster.Optimizer\Aquitera.GameBooster.Optimizer.csproj" />
+    <ProjectReference Include="..\..\src\Aquitera.GameBooster.Backup\Aquitera.GameBooster.Backup.csproj" />
+    <ProjectReference Include="..\..\src\Aquitera.GameBooster.Database\Aquitera.GameBooster.Database.csproj" />
+    <ProjectReference Include="..\..\src\Aquitera.GameBooster.Diagnostics\Aquitera.GameBooster.Diagnostics.csproj" />
+    <ProjectReference Include="..\..\src\Aquitera.GameBooster.Security\Aquitera.GameBooster.Security.csproj" />
+    <ProjectReference Include="..\..\src\Aquitera.GameBooster.Engine\Aquitera.GameBooster.Engine.csproj" />
+    <ProjectReference Include="..\..\src\Aquitera.GameBooster.Benchmark\Aquitera.GameBooster.Benchmark.csproj" />
+  </ItemGroup>
+</Project>

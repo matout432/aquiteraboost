@@ -1,0 +1,503 @@
+<Window x:Class="Aquitera.GameBooster.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Aquitera.GameBooster.UI.ViewModels"
+        Title="Aquitera Game Booster Ultimate"
+        Icon="Assets/aquitera.ico"
+        Width="1280" Height="820" MinWidth="1000" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgBrush}">
+    <Window.Resources>
+
+        <!-- Key / value rows used by several pages -->
+        <DataTemplate x:Key="KeyValueRowTemplate" DataType="{x:Type vm:KeyValueRow}">
+            <Grid Margin="0,3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="170"/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Label}" Style="{StaticResource Muted}"/>
+                <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"/>
+            </Grid>
+        </DataTemplate>
+
+        <!-- ============ Dashboard ============ -->
+        <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="28,24">
+                    <TextBlock Text="Dashboard" Style="{StaticResource H1}"/>
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,18" TextWrapping="Wrap"
+                               Text="Live values measured on this PC from Windows performance counters, refreshed every second while this page is open."/>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Findings" Style="{StaticResource H2}"/>
+                            <TextBlock Text="{Binding FindingsStatus}" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                            <ItemsControl ItemsSource="{Binding Findings}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:FindingRow}">
+                                        <Border BorderBrush="{Binding SeverityBrush}" BorderThickness="3,0,0,0" Padding="12,4,0,4" Margin="0,12,0,0">
+                                            <StackPanel>
+                                                <WrapPanel>
+                                                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    <Border Style="{StaticResource Badge}"><TextBlock Text="{Binding SeverityText}" FontSize="11" Foreground="{Binding SeverityBrush}"/></Border>
+                                                    <Border Style="{StaticResource Badge}"><TextBlock Text="{Binding ConfidenceText}" FontSize="11"/></Border>
+                                                </WrapPanel>
+                                                <TextBlock Text="Measured" Foreground="{StaticResource CyanBrush}" FontSize="12" Margin="0,6,0,0"/>
+                                                <ItemsControl ItemsSource="{Binding Facts}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding StringFormat=• {0}}" TextWrapping="Wrap" Margin="0,1"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Text="Recommendation" Foreground="{StaticResource CyanBrush}" FontSize="12" Margin="0,6,0,0"/>
+                                                <TextBlock Text="{Binding Recommendation}" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding HowToVerify}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <UniformGrid Columns="3" Margin="-6,0">
+                        <Border Style="{StaticResource Card}" Margin="6">
+                            <StackPanel>
+                                <TextBlock Text="CPU" Style="{StaticResource Muted}"/>
+                                <TextBlock Text="{Binding CpuText}" FontSize="30" FontWeight="SemiBold" Margin="0,4,0,8"/>
+                                <ProgressBar Maximum="100" Value="{Binding CpuPercent, Mode=OneWay}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="6">
+                            <StackPanel>
+                                <TextBlock Text="GPU (busiest engine)" Style="{StaticResource Muted}"/>
+                                <TextBlock Text="{Binding GpuText}" FontSize="30" FontWeight="SemiBold" Margin="0,4,0,8"/>
+                                <ProgressBar Maximum="100" Value="{Binding GpuPercent, Mode=OneWay}" Foreground="{StaticResource CyanBrush}"/>
+                                <TextBlock Text="{Binding VramText}" Style="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="6">
+                            <StackPanel>
+                                <TextBlock Text="Memory" Style="{StaticResource Muted}"/>
+                                <TextBlock Text="{Binding RamText}" FontSize="22" FontWeight="SemiBold" Margin="0,8,0,12"/>
+                                <ProgressBar Maximum="100" Value="{Binding RamPercent, Mode=OneWay}"/>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="CPU load, last 60 seconds" Style="{StaticResource H2}"/>
+                            <Border Background="#10141C" CornerRadius="6" Padding="4">
+                                <Viewbox Stretch="Fill" Height="110">
+                                    <Canvas Width="300" Height="100">
+                                        <Line X1="0" X2="300" Y1="50" Y2="50" Stroke="{StaticResource LineBrush}" StrokeThickness="0.5"/>
+                                        <Polyline Points="{Binding CpuPoints}" Stroke="{StaticResource AccentBrush}" StrokeThickness="1.4" StrokeLineJoin="Round"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </Border>
+                            <TextBlock Text="{Binding CommitText}" Style="{StaticResource Muted}" Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Load per logical processor" Style="{StaticResource H2}"/>
+                            <ItemsControl ItemsSource="{Binding PerCore}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <ProgressBar Orientation="Vertical" Width="14" Height="56" Margin="0,0,6,6" Maximum="100" Value="{Binding Mode=OneWay}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="This PC" Style="{StaticResource H2}"/>
+                            <ItemsControl ItemsSource="{Binding Summary}" ItemTemplate="{StaticResource KeyValueRowTemplate}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </DataTemplate>
+
+        <!-- ============ My Hardware ============ -->
+        <DataTemplate DataType="{x:Type vm:HardwareViewModel}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="28,24">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Detect again" Command="{Binding RefreshCommand}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center"/>
+                        <TextBlock Text="My Hardware" Style="{StaticResource H1}"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" Margin="0,4,0,18"/>
+                    <ItemsControl ItemsSource="{Binding Sections}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:InfoSection}">
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource H2}"/>
+                                        <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource KeyValueRowTemplate}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Not measured" Style="{StaticResource H2}"/>
+                            <ItemsControl ItemsSource="{Binding Warnings}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </DataTemplate>
+
+        <!-- ============ Windows Optimization ============ -->
+        <DataTemplate DataType="{x:Type vm:OptimizationPageViewModel}">
+            <DockPanel Margin="28,24,28,0">
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="Windows Optimization" Style="{StaticResource H1}"/>
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,12" TextWrapping="Wrap"
+                               Text="Every change is backed up first, verified after it is written, and can be restored. Gains shown are estimates, not measurements on this PC."/>
+                    <Border Background="#2A2110" CornerRadius="6" Padding="12,8" Margin="0,0,0,12"
+                            Visibility="{Binding ShowElevationWarning, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap"
+                                   Text="Running without administrator rights: optimizations marked Admin are locked. To use them, close Aquitera and start it with Run as administrator."/>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <TextBlock Text="Mode" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ListBox ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" Background="Transparent" BorderThickness="0"
+                                 ItemContainerStyle="{StaticResource SegmentItem}" VerticalAlignment="Center">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                        </ListBox>
+                        <Button Content="Apply all in this mode" Command="{Binding ApplyModeCommand}" Margin="12,0,0,0"/>
+                        <Button Content="Refresh" Command="{Binding RefreshCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding ItemsView}" Margin="0,0,0,16">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:OptimizationItemViewModel}">
+                                <Border Style="{StaticResource Card}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition/>
+                                            <ColumnDefinition Width="200"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <WrapPanel>
+                                                <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                <Border Style="{StaticResource Badge}"><TextBlock Text="{Binding Category}" FontSize="11"/></Border>
+                                                <Border Style="{StaticResource Badge}"><TextBlock Text="{Binding RiskText}" FontSize="11"/></Border>
+                                                <Border Style="{StaticResource Badge}" Visibility="{Binding RequiresAdmin, Converter={StaticResource BoolToVis}}">
+                                                    <TextBlock Text="Admin" FontSize="11" Foreground="{StaticResource WarnBrush}"/>
+                                                </Border>
+                                                <Border Style="{StaticResource Badge}" Visibility="{Binding RequiresRestart, Converter={StaticResource BoolToVis}}">
+                                                    <TextBlock Text="Restart" FontSize="11"/>
+                                                </Border>
+                                            </WrapPanel>
+                                            <TextBlock Text="{Binding Description}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Explanation}" Style="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" FontSize="12">
+                                                <Run Text="Estimated impact: " Foreground="{StaticResource CyanBrush}"/><Run Text="{Binding EstimatedImpact, Mode=OneWay}"/>
+                                            </TextBlock>
+                                            <TextBlock Margin="0,2,0,0" TextWrapping="Wrap" FontSize="12">
+                                                <Run Text="Measured on this PC: " Foreground="{StaticResource OkBrush}"/><Run Text="{Binding MeasuredEffect, Mode=OneWay}"/>
+                                            </TextBlock>
+                                            <TextBlock Margin="0,2,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedBrush}">
+                                                <Run Text="Compatibility: "/><Run Text="{Binding Compatibility, Mode=OneWay}"/>
+                                            </TextBlock>
+                                            <ItemsControl ItemsSource="{Binding Changes}" Margin="0,10,0,0">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="{x:Type vm:ChangeRow}">
+                                                        <TextBlock FontFamily="Consolas" FontSize="12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,1">
+                                                            <Run Text="{Binding Target, Mode=OneWay}"/><Run Text=":  "/><Run Text="{Binding Current, Mode=OneWay}" Foreground="{StaticResource TextBrush}"/><Run Text="  →  "/><Run Text="{Binding TargetValue, Mode=OneWay}" Foreground="{StaticResource CyanBrush}"/>
+                                                        </TextBlock>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Margin="16,0,0,0">
+                                            <TextBlock Text="{Binding StateText}" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="{Binding StateBrush}"/>
+                                            <TextBlock Text="{Binding StateDetail}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" TextAlignment="Right" Margin="0,2,0,0"/>
+                                            <Button Content="Apply" Command="{Binding ApplyCommand}" Margin="0,12,0,0"/>
+                                            <Button Content="Restore original" Command="{Binding RestoreCommand}" Style="{StaticResource SecondaryButton}" Margin="0,6,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- ============ Game Library ============ -->
+        <DataTemplate DataType="{x:Type vm:GamesViewModel}">
+            <DockPanel Margin="28,24,28,0">
+                <StackPanel DockPanel.Dock="Top">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Scan again" Command="{Binding ScanCommand}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Game Library" Style="{StaticResource H1}"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" Margin="0,4,0,8"/>
+                    <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,0,0,10">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Games}" Margin="0,0,0,16">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:GameRow}">
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <WrapPanel>
+                                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource Badge}"><TextBlock Text="{Binding Platform}" FontSize="11"/></Border>
+                                            <Border Style="{StaticResource Badge}"><TextBlock Text="{Binding StorageText}" FontSize="11"/></Border>
+                                            <TextBlock Text="{Binding SizeText}" Style="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                        </WrapPanel>
+                                        <TextBlock Text="{Binding InstallPath}" Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Advice}" Foreground="{StaticResource WarnBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                                                   Visibility="{Binding HasAdvice, Converter={StaticResource BoolToVis}}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- ============ Sessions & FPS ============ -->
+        <DataTemplate DataType="{x:Type vm:SessionsViewModel}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="28,24">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Refresh" Command="{Binding RefreshCommand}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Sessions &amp; FPS" Style="{StaticResource H1}"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,18" TextWrapping="Wrap"
+                               Text="Every gaming session is measured and stored on this PC. FPS comes from PresentMon, which reads Windows presentation events (ETW): nothing is injected into games, so anti-cheats are not affected."/>
+
+                    <Border Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{Binding RecorderTitle}" Style="{StaticResource H2}"/>
+                                <TextBlock Text="{Binding RecorderDetail}" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                                <CheckBox Content="Record gaming sessions automatically" IsChecked="{Binding AutoRecord}" Margin="0,12,0,0"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="{Binding LiveFps}" FontSize="34" FontWeight="SemiBold" Foreground="{StaticResource CyanBrush}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="FPS measurement (PresentMon)" Style="{StaticResource H2}"/>
+                            <TextBlock Text="{Binding PresentMonText}" Foreground="{Binding PresentMonBrush}" TextWrapping="Wrap"/>
+                            <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Text="Aquitera only starts a PresentMon executable carrying a valid digital signature from Intel Corporation. Without it, sessions still record CPU, GPU, RAM and VRAM load, and FPS is shown as not captured."/>
+                            <TextBox Text="{Binding ToolsDirectory, Mode=OneWay}" IsReadOnly="True" Margin="0,10,0,0" Padding="6,4"
+                                     Background="#10141C" Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource LineBrush}" FontFamily="Consolas" FontSize="12"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="Open tools folder" Command="{Binding OpenToolsFolderCommand}" Style="{StaticResource SecondaryButton}"/>
+                                <Button Content="Check again" Command="{Binding RecheckCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="340"/>
+                            <ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Card}" Margin="0,0,12,16" VerticalAlignment="Stretch">
+                            <StackPanel>
+                                <TextBlock Text="Recorded sessions" Style="{StaticResource H2}"/>
+                                <TextBlock Text="No session yet. Launch a game from your library while Aquitera is running." Style="{StaticResource Muted}" TextWrapping="Wrap"
+                                           Visibility="{Binding HasSessions, Converter={StaticResource InverseBoolToVis}}"/>
+                                <TextBlock Text="Tick two sessions to compare them." Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,6"
+                                           Visibility="{Binding HasSessions, Converter={StaticResource BoolToVis}}"/>
+                                <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" Background="Transparent" BorderThickness="0" MaxHeight="520"
+                                         ItemContainerStyle="{StaticResource NavItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:SessionRow}">
+                                            <DockPanel>
+                                                <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsChecked}" Margin="0,2,10,0" VerticalAlignment="Top"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Game}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Style="{StaticResource Muted}" FontSize="12">
+                                                        <Run Text="{Binding Started, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Duration, Mode=OneWay}"/><Run Text=" "/><Run Text="{Binding StatusText, Mode=OneWay}" Foreground="{StaticResource WarnBrush}"/>
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding AverageFps}" Foreground="{StaticResource CyanBrush}" FontSize="12"/>
+                                                    <TextBlock Text="{Binding Lows}" Style="{StaticResource Muted}" FontSize="12"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Delete" Command="{Binding DeleteCommand}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Top"/>
+                                    <TextBlock Text="Session details" Style="{StaticResource H2}"/>
+                                </DockPanel>
+                                <ItemsControl ItemsSource="{Binding Details}" ItemTemplate="{StaticResource KeyValueRowTemplate}"/>
+                                <TextBlock Text="{Binding ChartTitle}" Style="{StaticResource Muted}" Margin="0,14,0,4"/>
+                                <Border Background="#10141C" CornerRadius="6" Padding="4">
+                                    <Viewbox Stretch="Fill" Height="120">
+                                        <Canvas Width="600" Height="100">
+                                            <Line X1="0" X2="600" Y1="50" Y2="50" Stroke="{StaticResource LineBrush}" StrokeThickness="0.5"/>
+                                            <Polyline Points="{Binding ChartPoints}" Stroke="{StaticResource CyanBrush}" StrokeThickness="1.2" StrokeLineJoin="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                </Border>
+                                <TextBlock Text="{Binding ChartScale}" Style="{StaticResource Muted}" FontSize="11" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Compare the 2 ticked sessions" Command="{Binding CompareCommand}" VerticalAlignment="Top"/>
+                                <TextBlock Text="Before / after comparison" Style="{StaticResource H2}"/>
+                            </DockPanel>
+                            <TextBlock Text="{Binding ComparisonSummary}" TextWrapping="Wrap" Margin="0,4,0,8"/>
+                            <ItemsControl ItemsSource="{Binding Comparison}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:MetricRow}">
+                                        <Grid Margin="0,3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="230"/>
+                                                <ColumnDefinition Width="130"/>
+                                                <ColumnDefinition Width="130"/>
+                                                <ColumnDefinition/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource Muted}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Before}"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding After}"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding Delta}" Foreground="{Binding DeltaBrush}" FontWeight="SemiBold"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <ItemsControl ItemsSource="{Binding ComparisonWarnings}" Margin="0,8,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding StringFormat=⚠ {0}}" Foreground="{StaticResource WarnBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,2"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </DataTemplate>
+
+        <!-- ============ History ============ -->
+        <DataTemplate DataType="{x:Type vm:HistoryViewModel}">
+            <DockPanel Margin="28,24,28,0">
+                <StackPanel DockPanel.Dock="Top">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Refresh" Command="{Binding RefreshCommand}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Optimization History" Style="{StaticResource H1}"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding BackupSummary}" Style="{StaticResource Muted}" Margin="0,4,0,14" TextWrapping="Wrap"/>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Rows}" Margin="0,0,0,16">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:HistoryRow}">
+                                <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,6">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="150"/>
+                                            <ColumnDefinition Width="200"/>
+                                            <ColumnDefinition/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Time}" Style="{StaticResource Muted}"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Action}" FontWeight="SemiBold"/>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="{Binding Title}"/>
+                                            <TextBlock Text="{Binding Details}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="236"/>
+            <ColumnDefinition/>
+        </Grid.ColumnDefinitions>
+
+        <Border Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="22,24,20,20">
+                    <TextBlock Text="AQUITERA" FontSize="21" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
+                    <TextBlock Text="Game Booster Ultimate" Style="{StaticResource Muted}"/>
+                </StackPanel>
+                <Border DockPanel.Dock="Bottom" Margin="12" Padding="12" CornerRadius="8" Background="{StaticResource PanelBrush}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding ElevationText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding VersionText}" Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Border>
+                <ListBox ItemsSource="{Binding Pages}" SelectedItem="{Binding Current}" Background="Transparent" BorderThickness="0"
+                         Margin="10,0" ItemContainerStyle="{StaticResource NavItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:PageViewModel}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="30" VerticalAlignment="Center" Foreground="{StaticResource CyanBrush}"/>
+                                <TextBlock Text="{Binding Title}" FontSize="14" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <ContentControl Content="{Binding Current}"/>
+            <Border Grid.Row="1" Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="18,8">
+                <TextBlock Text="{Binding LatestActivity}" Style="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
